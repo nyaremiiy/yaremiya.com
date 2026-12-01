@@ -4,6 +4,7 @@
 interface FilterRule {
   name?: string;
   category?: string;
+  categories?: string[];
   kind?: string;
 }
 type FilterDefs = Record<string, { label: string; match?: FilterRule }>;
@@ -24,13 +25,16 @@ export function initCatalog() {
     defs = JSON.parse(section.dataset.filters ?? '{}');
   } catch {}
   const known = new Set(buttons.map((b) => b.dataset.filter!));
+  // «Усі» показує не більше стількох карток (порядок карток уже правильний з розмітки).
+  const limit = Number(section.dataset.limit) || Infinity;
 
-  // Чи підходить картка під фільтр: за частиною назви, «усі рослини» або за категорією
-  // («rozsada» охоплює rozsada-kvitiv і rozsada-ovochiv).
+  // Чи підходить картка під фільтр: група категорій (Кущі = декоративні кущі + саджанці),
+  // частина назви, «усі рослини» або одна категорія (з підкатегоріями: rozsada → rozsada-kvitiv).
   const matches = (card: HTMLElement, slug: string) => {
     if (slug === 'all') return true;
     const rule = defs[slug]?.match ?? {};
     if (rule.kind) return card.dataset.kind === rule.kind;
+    if (rule.categories) return rule.categories.includes(card.dataset.category ?? '');
     if (rule.name) return (card.dataset.name ?? '').includes(rule.name.toLowerCase());
     const want = rule.category ?? slug;
     const cat = card.dataset.category ?? '';
@@ -48,7 +52,7 @@ export function initCatalog() {
     }
     let shown = 0;
     cards.forEach((card) => {
-      const visible = matches(card, slug);
+      const visible = matches(card, slug) && !(slug === 'all' && shown >= limit);
       card.hidden = !visible;
       if (visible) shown++;
     });

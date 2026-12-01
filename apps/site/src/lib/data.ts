@@ -9,11 +9,6 @@ import seasonData from '../../data/season.json';
 export type StatusId = SitePlant['status'];
 export type Plant = SitePlant;
 
-export interface Category {
-  id: string;
-  label: string;
-}
-
 export interface Status {
   text: string;
   bg: string;
@@ -41,11 +36,6 @@ async function loadCatalog() {
 }
 
 const catalog = await loadCatalog();
-
-export const categories: Category[] = [
-  { id: 'all', label: 'Усі' },
-  ...catalog.categories.map((c) => ({ id: c.slug, label: c.name })),
-];
 
 export const statuses: Record<StatusId, Status> = {
   in_stock: { text: 'В наявності', bg: '#E6F0DE', fg: '#3F6130' },

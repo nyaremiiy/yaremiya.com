@@ -2,7 +2,7 @@
  * Рослини: спільні правила й читання для CRM і сайту.
  */
 
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "./db/client";
 import { categories, plantPhotos, plantSizes, plants, type PlantStatus } from "./db/schema";
 import { mediaUrl } from "./media";
@@ -49,7 +49,8 @@ export async function getSiteCatalog(): Promise<{ categories: SiteCategory[]; pl
     .from(plants)
     .innerJoin(categories, eq(categories.id, plants.categoryId))
     .where(and(eq(plants.isVisible, true), isNull(plants.archivedAt)))
-    .orderBy(asc(plants.sort), asc(plants.id));
+    // Порядок: поле `sort` з CRM; за однакового — свіжіше оновлені вище.
+    .orderBy(asc(plants.sort), desc(plants.updatedAt), asc(plants.id));
 
   const ids = rows.map((r) => r.id);
   const [sizes, photos, cats] = await Promise.all([

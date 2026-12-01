@@ -2,17 +2,31 @@
 import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
 import PlantCard from './PlantCard.astro';
-import { categories, plants } from '../lib/data';
-import { routes, footerCatalogFilters } from '../config/site';
+import { plants, type StatusId } from '../lib/data';
+import { routes, footerCatalogFilters, productGroups, popularLimit } from '../config/site';
+
+// Порядок карток: спершу «В наявності», потім «Мало», потім передзамовлення;
+// усередині — як у базі (поле sort з CRM, потім свіжіше оновлені).
+const rank: Record<StatusId, number> = { in_stock: 0, low: 1, preorder: 2 };
+const items = plants.map((p, i) => ({ p, i })).sort((a, b) => rank[a.p.status] - rank[b.p.status] || a.i - b.i).map((x) => x.p);
+
+// Категорії з бази, яких немає в жодній групі, — видно лише в «Усі».
+const grouped = new Set(productGroups.flatMap((g) => g.categories));
+const orphan = [...new Set(items.map((p) => p.categorySlug))].filter((c) => !grouped.has(c));
+if (orphan.length) {
+  console.warn(`[catalog] Категорії без групи (допишіть у productGroups у src/config/site.ts): ${orphan.join(', ')}`);
+}
 
 // Правила фільтрів за адресою ?category=<slug> (див. config/site.ts) — для скрипта каталогу.
 const filterDefs: Record<string, { label: string; match?: object }> = {};
+for (const g of productGroups) filterDefs[g.slug] = { label: g.label, match: { categories: g.categories } };
 for (const f of footerCatalogFilters) {
   if (f.slug !== 'all' && !filterDefs[f.slug]) filterDefs[f.slug] = { label: f.label, match: f.match };
 }
+const buttons = [{ slug: 'all', label: 'Усі' }, ...productGroups];
 ---
 
-<section id="catalog" class="section catalog" aria-labelledby="catalog-title" data-filters={JSON.stringify(filterDefs)}>
+<section id="catalog" class="section catalog" aria-labelledby="catalog-title" data-filters={JSON.stringify(filterDefs)} data-limit={popularLimit}>
   <div class="container">
     <div class="catalog__top">
       <div class="catalog__intro">
@@ -23,19 +37,19 @@ for (const f of footerCatalogFilters) {
           підкажемо.
         </p>
       </div>
-      <div class="filters" role="group" aria-label="Фільтр за категорією">
-        {categories.map((c) => (
-          <button class="filter" type="button" data-filter={c.id} aria-pressed={c.id === 'all' ? 'true' : 'false'}>
+      <div class="filters" role="group" aria-label="Фільтр товарів">
+        {buttons.map((c) => (
+          <button class="filter" type="button" data-filter={c.slug} aria-pressed={c.slug === 'all' ? 'true' : 'false'}>
             {c.label}
           </button>
         ))}
-        <!-- Тимчасовий чип для фільтра з адреси, якого немає серед категорій (Лаванда, Насіння…) -->
+        <!-- Тимчасовий чип для фільтра з адреси, якого немає серед груп (напр. «Рослини» з футера) -->
         <button class="filter" type="button" data-filter-temp aria-pressed="true" hidden></button>
       </div>
     </div>
 
     <div class="catalog__grid" data-catalog-grid>
-      {plants.map((p) => <PlantCard plant={p} />)}
+      {items.map((p, i) => <PlantCard plant={p} hidden={i >= popularLimit} />)}
     </div>
     <p class="catalog__empty" data-catalog-empty hidden>Скоро буде — напишіть нам, підкажемо.</p>
     <p class="visually-hidden" aria-live="polite" data-catalog-status></p>
@@ -65,9 +79,10 @@ for (const f of footerCatalogFilters) {
     max-width: 640px;
   }
 
+  /* Фільтри — завжди один рядок; праворуч від заголовка, по низу */
   .filters {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 10px;
   }
   .filter {
@@ -115,6 +130,11 @@ for (const f of footerCatalogFilters) {
       scrollbar-width: none;
     }
     .filters::-webkit-scrollbar { display: none; }
+    /* Легке затухання правого краю — підказка, що стрічку можна гортати */
+    .filters {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    }
   }
   /* Телефон: по 2 картки в ряд (див. docs/decisions.md) */
   @media (max-width: 599px) {
