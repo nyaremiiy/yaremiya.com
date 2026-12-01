@@ -4,10 +4,11 @@ import Eyebrow from './Eyebrow.astro';
 import Icon, { type IconName } from './Icon.astro';
 import aboutImg from '../assets/images/about-greenhouse.jpg';
 
+// Картки під текстом. Міняйте тексти тут.
 const facts: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'sprout', title: 'Другий сезон', text: 'вирощуємо рослини для ваших садів' },
-  { icon: 'users', title: 'Уся родина', text: 'працює в господарстві разом' },
-  { icon: 'shovel', title: 'Усе для саду', text: 'рослини, насіння, добрива й інструменти' },
+  { icon: 'users', title: 'Команда до 10 людей', text: 'сім’я й однодумці, які люблять свою справу' },
+  { icon: 'sprout', title: 'Власні теплиці', text: 'рослини вирощуємо самі — здорові й загартовані' },
+  { icon: 'shovel', title: 'Усе для саду', text: 'рослини, насіння, добрива й інструменти в одному місці' },
 ];
 ---
 
@@ -27,22 +28,21 @@ const facts: { icon: IconName; title: string; text: string }[] = [
 
     <div class="about__text">
       <Eyebrow icon="heart-handshake">Про нас</Eyebrow>
-      <h2 id="about-title" class="h2">Родинна справа, що росте разом із нами</h2>
+      <h2 id="about-title" class="h2">Від сімейної справи до справжнього господарства</h2>
       <p class="lead">
-        Усе почалося з любові до землі й бажання ділитися красою, яку виростили власними руками. Тепер у
-        господарстві працює вся наша родина: хтось сіє й пересаджує, хтось доглядає теплиці, а хтось допомагає
-        підібрати рослини саме для вашого саду.
+        Усе почалося як сімейна справа — з любові до землі й бажання ділитися красою, вирощеною власними руками.
+        З часом вона переросла в справжнє господарство: тепер у нас працює команда до 10 людей — сім’я й ті, хто
+        став її частиною.
       </p>
       <p class="lead">
-        Для нас важливо, щоб кожна рослина приїхала до вас здоровою й загартованою. Рослини вирощуємо самі, а
-        товари для саду добираємо так само ретельно — лише те, у чому впевнені й чим користуємося на власних
-        грядках.
+        Ми самі сіємо, пересаджуємо й доглядаємо рослини в теплицях, а товари для саду добираємо так само ретельно —
+        лише те, у чому впевнені. І завжди радо підкажемо, що підійде саме для вашого саду.
       </p>
 
       <ul class="facts">
         {facts.map((f) => (
           <li class="fact">
-            <span class="icon-dot"><Icon name={f.icon} size={22} /></span>
+            <span class="fact__icon"><Icon name={f.icon} size={21} /></span>
             <strong class="fact__title">{f.title}</strong>
             <span class="fact__text">{f.text}</span>
           </li>
@@ -77,29 +77,35 @@ const facts: { icon: IconName; title: string; text: string }[] = [
     gap: 22px;
   }
 
+  /* Картки: окремі плашки на тлі секції, без рамок і тіней */
   .facts {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-    margin-top: 6px;
-    padding-top: 28px;
-    border-top: 1px solid var(--color-line);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 8px;
   }
   .fact {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
+    padding: 18px;
+    border-radius: 16px;
+    background: var(--color-surface-100); /* #F0F3EE */
   }
-  .fact + .fact {
-    padding-left: 24px;
-    border-left: 1px solid var(--color-line);
+  .fact__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--color-brand-strong); /* #4D7339 */
   }
-  .fact .icon-dot { margin-bottom: 8px; }
   .fact__title {
-    font-size: 20px;
-    line-height: 26px;
+    font-size: 16px;
+    line-height: 22px;
     font-weight: 700;
-    white-space: nowrap;
+    color: var(--color-ink);
   }
   .fact__text {
     font-size: 14px;
@@ -110,11 +116,8 @@ const facts: { icon: IconName; title: string; text: string }[] = [
   @media (max-width: 960px) {
     .about__grid { grid-template-columns: 1fr; gap: 40px; }
   }
-  /* Коли колонка вузька — факти стають списком, щоб заголовки не переносились */
+  /* Вузька колонка або телефон — картки одна під одною */
   @container about (max-width: 599px) {
-    .facts { grid-template-columns: 1fr; gap: 20px; }
-    .fact { display: grid; grid-template-columns: 44px 1fr; column-gap: 16px; row-gap: 2px; }
-    .fact .icon-dot { grid-row: span 2; margin: 0; }
-    .fact + .fact { padding-left: 0; border-left: 0; padding-top: 20px; border-top: 1px solid var(--color-line); }
+    .facts { grid-template-columns: 1fr; }
   }
 </style>
