@@ -73,8 +73,28 @@ export const routes = {
 export interface CatalogFilterRule {
   name?: string;
   category?: string;
+  categories?: string[]; // будь-яка з цих категорій (точний збіг slug)
   kind?: 'plant';
 }
+
+/*
+ * Групи товарів — фільтри в «Популярне зараз» (згодом — основа меню магазину).
+ * categories — slug-и категорій з бази (CRM). З'явилась нова категорія — допишіть її в потрібну групу.
+ * Категорія, якої немає в жодній групі, видна лише в «Усі» (під час збирання буде попередження).
+ */
+export const productGroups: { slug: string; label: string; categories: string[] }[] = [
+  { slug: 'kvity', label: 'Квіти', categories: ['kvity'] },
+  { slug: 'kushchi', label: 'Кущі', categories: ['dekoratyvni-kushchi', 'sadzhantsi'] },
+  { slug: 'rozsada', label: 'Розсада', categories: ['rozsada-kvitiv', 'rozsada-ovochiv'] },
+  {
+    slug: 'dlia-sadu',
+    label: 'Для саду',
+    categories: ['nasinnia', 'dobryva', 'horshchyky', 'sitky', 'instrumenty'],
+  },
+];
+
+// «Усі» в «Популярне зараз» — не більше стількох карток (повний список — «Увесь каталог»).
+export const popularLimit = 8;
 export interface CatalogFilter {
   slug: string;
   label: string;

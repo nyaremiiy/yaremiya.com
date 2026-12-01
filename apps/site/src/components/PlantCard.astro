@@ -5,15 +5,17 @@ import { routes } from '../config/site';
 
 interface Props {
   plant: Plant;
+  /** Прихована з самого початку (напр. понад 8 у «Усі» в «Популярне зараз»). */
+  hidden?: boolean;
 }
-const { plant } = Astro.props;
+const { plant, hidden = false } = Astro.props;
 const status = statuses[plant.status];
 const href = routes.plant(plant.slug);
 // Фото вже підготовлені під час завантаження в CRM (квадрат, WebP 400 / 800 / 1600 px).
 const photo = plant.photo;
 ---
 
-<article class="plant card" data-category={plant.categorySlug} data-kind="plant" data-name={plant.name.toLowerCase()} data-slug={plant.slug}>
+<article class="plant card" hidden={hidden} data-category={plant.categorySlug} data-kind="plant" data-name={plant.name.toLowerCase()} data-slug={plant.slug}>
   <div class="plant__media">
     <a href={href} tabindex="-1" aria-hidden="true">
       {photo ? (
@@ -28,7 +30,7 @@ const photo = plant.photo;
           decoding="async"
         />
       ) : (
-        <span class="plant__nophoto" aria-hidden="true"><Icon name="sprout" size={40} /></span>
+        <span class="plant__nophoto"><Icon name="package" size={44} /><span>Фото товару — скоро</span></span>
       )}
     </a>
     <span class="plant__status" style={`background:${status.bg};color:${status.fg}`}>{status.text}</span>
@@ -94,11 +96,24 @@ const photo = plant.photo;
   }
   .plant:hover .plant__media :global(img) { transform: scale(1.03); }
   .plant__media > a { display: block; height: 100%; overflow: hidden; }
+  /* Немає фото: той самий квадрат, по центру іконка й підпис */
   .plant__nophoto {
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     height: 100%;
-    color: var(--color-brand-strong);
+    padding: 16px;
+    background: var(--color-surface-300); /* #E3EADF */
+    color: var(--color-brand-strong); /* #4D7339 */
+    text-align: center;
+  }
+  .plant__nophoto > span {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--color-ink-muted); /* #4A5747 */
   }
 
   .plant__status {
