@@ -3,10 +3,16 @@ import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
 import PlantCard from './PlantCard.astro';
 import { categories, plants } from '../lib/data';
-import { routes } from '../config/site';
+import { routes, popularFilters, footerCatalogFilters } from '../config/site';
+
+// Правила фільтрів за адресою ?category=<slug> (див. config/site.ts) — для скрипта каталогу.
+const filterDefs: Record<string, { label: string; match?: object }> = {};
+for (const f of [...popularFilters, ...footerCatalogFilters]) {
+  if (f.slug !== 'all' && !filterDefs[f.slug]) filterDefs[f.slug] = { label: f.label, match: f.match };
+}
 ---
 
-<section id="catalog" class="section catalog" aria-labelledby="catalog-title">
+<section id="catalog" class="section catalog" aria-labelledby="catalog-title" data-filters={JSON.stringify(filterDefs)}>
   <div class="container">
     <div class="catalog__top">
       <div class="catalog__intro">
@@ -23,13 +29,15 @@ import { routes } from '../config/site';
             {c.label}
           </button>
         ))}
+        <!-- Тимчасовий чип для фільтра з адреси, якого немає серед категорій (Лаванда, Насіння…) -->
+        <button class="filter" type="button" data-filter-temp aria-pressed="true" hidden></button>
       </div>
     </div>
 
     <div class="catalog__grid" data-catalog-grid>
       {plants.map((p) => <PlantCard plant={p} />)}
     </div>
-    <p class="catalog__empty" data-catalog-empty data-soon="Скоро буде — напишіть нам, підкажемо." hidden>У цій категорії поки нічого немає — напишіть нам, підкажемо.</p>
+    <p class="catalog__empty" data-catalog-empty hidden>Скоро буде — напишіть нам, підкажемо.</p>
     <p class="visually-hidden" aria-live="polite" data-catalog-status></p>
 
     <div class="catalog__more">

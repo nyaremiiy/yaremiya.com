@@ -1,6 +1,6 @@
 ---
 import Icon, { type IconName } from './Icon.astro';
-import { business, endpoints, links, routes } from '../config/site';
+import { business, endpoints, footerCatalogFilters, links, routes } from '../config/site';
 
 const year = new Date().getFullYear();
 const { manager, owner } = business.phones;
@@ -15,15 +15,7 @@ const socials: { label: string; icon: IconName; href: string }[] = [
 const columns = [
   {
     title: 'Каталог',
-    links: [
-      { label: 'Рослини', href: routes.catalogCategory('roslyny'), filter: 'roslyny' },
-      { label: 'Розсада', href: routes.catalogCategory('rozsada'), filter: 'rozsada' },
-      { label: 'Насіння', href: routes.catalogCategory('nasinnia'), filter: 'nasinnia' },
-      { label: 'Добрива', href: routes.catalogCategory('dobryva'), filter: 'dobryva' },
-      { label: 'Горщики', href: routes.catalogCategory('horshchyky'), filter: 'horshchyky' },
-      { label: 'Інструменти й сітки', href: routes.catalogCategory('instrumenty'), filter: 'instrumenty' },
-      { label: 'Усі товари', href: routes.catalogCategory('all'), filter: 'all' },
-    ],
+    links: footerCatalogFilters.map((f) => ({ label: f.label, href: routes.catalogCategory(f.slug), filter: f.slug })),
   },
   {
     title: 'Покупцям',
