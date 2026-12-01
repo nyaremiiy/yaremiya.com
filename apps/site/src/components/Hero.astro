@@ -2,16 +2,7 @@
 import { Picture } from 'astro:assets';
 import Icon, { type IconName } from './Icon.astro';
 import heroImg from '../assets/images/hero-greenhouse.jpg';
-import { routes } from '../config/site';
-
-const chips: { label: string; icon: IconName; filter: string }[] = [
-  { label: 'Рослини', icon: 'sprout', filter: 'roslyny' },
-  { label: 'Насіння', icon: 'bean', filter: 'nasinnia' },
-  { label: 'Добрива', icon: 'flask-conical', filter: 'dobryva' },
-  { label: 'Горщики', icon: 'cylinder', filter: 'horshchyky' },
-  { label: 'Інструменти', icon: 'shovel', filter: 'instrumenty' },
-  { label: 'Усі товари', icon: 'layout-grid', filter: 'all' },
-];
+import { routes, popularFilters } from '../config/site';
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -37,7 +28,7 @@ const chips: { label: string; icon: IconName; filter: string }[] = [
     <h1 id="hero-title" class="hero__title">Саджанці, квіти й усе для вашого саду</h1>
     <p class="hero__text">
       Вирощуємо лаванду, хризантеми, самшит, саджанці й розсаду, а ще підбираємо все, що потрібно для саду:
-      насіння, добрива, горщики, сітки й інструменти. Підкажемо, що обрати і як доглядати.
+      насіння, добрива, горщики, сітки й інструменти.
     </p>
     <div class="hero__buttons">
       <a class="btn btn--leaf" href={routes.catalog}>
@@ -49,11 +40,11 @@ const chips: { label: string; icon: IconName; filter: string }[] = [
         Як замовити
       </a>
     </div>
-    <ul class="hero__chips" aria-label="Категорії товарів">
-      {chips.map((c) => (
+    <ul class="hero__chips" aria-label="Популярне в магазині">
+      {popularFilters.map((c) => (
         <li>
-          <a class="hero-chip on-dark" href={routes.catalogCategory(c.filter)} data-filter-link={c.filter}>
-            <Icon name={c.icon} size={18} />
+          <a class="hero-chip on-dark" href={routes.catalogCategory(c.slug)} data-filter-link={c.slug}>
+            <Icon name={(c.icon ?? 'layout-grid') as IconName} size={18} />
             {c.label}
           </a>
         </li>
@@ -63,9 +54,13 @@ const chips: { label: string; icon: IconName; filter: string }[] = [
 </section>
 
 <style>
+  /* Висота: телефон/планшет — щонайменше весь екран; ноутбук — весь екран;
+     від 1600 px — 85%, щоб було видно початок наступної секції. Вміст більший — секція росте.
+     Спершу vh для старих браузерів, потім svh — щоб на телефоні не стрибало через панель адреси. */
   .hero {
     position: relative;
-    min-height: 860px;
+    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     color: var(--color-ink-on-forest);
@@ -183,16 +178,17 @@ const chips: { label: string; icon: IconName; filter: string }[] = [
   .hero-chip:hover { background: rgba(240, 243, 238, 0.2); }
   .hero-chip :global(svg) { color: var(--color-leaf); }
 
+  @media (min-width: 1600px) {
+    .hero { min-height: 85vh; min-height: 85svh; }
+  }
   @media (min-width: 860px) and (max-width: 1023px) {
     .hero__content { padding-top: calc(140px + 72px); }
   }
   @media (max-width: 859px) {
-    .hero { min-height: 760px; }
     .hero__content { padding: calc(72px + 72px) 24px 56px; gap: 22px; }
     .hero__text { font-size: 17px; line-height: 28px; }
   }
   @media (max-width: 480px) {
-    .hero { min-height: 0; }
     .hero__media { inset: 8px; border-radius: 22px; }
     .hero__content { padding: calc(64px + 44px) 20px 48px; }
     .hero__title { font-size: 32px; }

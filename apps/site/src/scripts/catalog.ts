@@ -1,47 +1,97 @@
-// Фільтр категорій у каталозі + посилання-чипи, що відкривають каталог з потрібним фільтром.
+// Фільтр каталогу. Працює через адресу `?category=<slug>` (див. routes.catalogCategory і
+// popularFilters у config/site.ts): так само працюватиме й на окремій сторінці магазину.
+
+interface FilterRule {
+  name?: string;
+  category?: string;
+  kind?: string;
+}
+type FilterDefs = Record<string, { label: string; match?: FilterRule }>;
+
+const PARAM = 'category';
 
 export function initCatalog() {
+  const section = document.querySelector<HTMLElement>('#catalog');
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('.filter[data-filter]')];
+  const temp = document.querySelector<HTMLButtonElement>('[data-filter-temp]');
   const cards = [...document.querySelectorAll<HTMLElement>('[data-catalog-grid] [data-category]')];
   const empty = document.querySelector<HTMLElement>('[data-catalog-empty]');
   const status = document.querySelector<HTMLElement>('[data-catalog-status]');
-  if (!buttons.length) return;
+  if (!section || !buttons.length) return;
 
-  const emptyDefault = empty?.textContent ?? '';
-  const known = new Set(buttons.map((b) => b.dataset.filter));
+  let defs: FilterDefs = {};
+  try {
+    defs = JSON.parse(section.dataset.filters ?? '{}');
+  } catch {}
+  const known = new Set(buttons.map((b) => b.dataset.filter!));
 
-  const apply = (filter: string) => {
+  // Чи підходить картка під фільтр: за частиною назви, «усі рослини» або за категорією
+  // («rozsada» охоплює rozsada-kvitiv і rozsada-ovochiv).
+  const matches = (card: HTMLElement, slug: string) => {
+    if (slug === 'all') return true;
+    const rule = defs[slug]?.match ?? {};
+    if (rule.kind) return card.dataset.kind === rule.kind;
+    if (rule.name) return (card.dataset.name ?? '').includes(rule.name.toLowerCase());
+    const want = rule.category ?? slug;
+    const cat = card.dataset.category ?? '';
+    return cat === want || cat.startsWith(`${want}-`);
+  };
+
+  const apply = (slug: string) => {
+    // Невідомий фільтр з адреси — показуємо все.
+    if (slug !== 'all' && !known.has(slug) && !defs[slug]) slug = 'all';
+    const own = known.has(slug);
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === slug)));
+    if (temp) {
+      temp.hidden = own;
+      if (!own) temp.textContent = defs[slug].label;
+    }
     let shown = 0;
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
     cards.forEach((card) => {
-      // «rozsada» з головного екрана — уся розсада (rozsada-kvitiv, rozsada-ovochiv).
-      // «roslyny» — усі рослинні категорії разом.
-      const cat = card.dataset.category ?? '';
-      const visible =
-        filter === 'all' ||
-        (filter === 'roslyny' && card.dataset.kind === 'plant') ||
-        cat === filter ||
-        cat.startsWith(`${filter}-`);
+      const visible = matches(card, slug);
       card.hidden = !visible;
       if (visible) shown++;
     });
-    // Категорія з чипів головного екрана, якої ще немає в базі (насіння, добрива…).
-    const comingSoon = shown === 0 && !known.has(filter) && filter !== 'roslyny';
-    if (empty) {
-      empty.hidden = shown > 0;
-      empty.textContent = comingSoon ? empty.dataset.soon ?? emptyDefault : emptyDefault;
-    }
+    if (empty) empty.hidden = shown > 0;
     if (status) status.textContent = shown ? `Показано товарів: ${shown}` : (empty?.textContent ?? '');
   };
 
-  buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.filter!)));
+  const fromUrl = () => new URLSearchParams(location.search).get(PARAM) ?? 'all';
 
-  // Чипи в головному екрані й посилання у футері: перейти до каталогу й одразу відфільтрувати.
+  const urlFor = (slug: string) => {
+    const url = new URL(location.href);
+    if (slug === 'all') url.searchParams.delete(PARAM);
+    else url.searchParams.set(PARAM, slug);
+    url.hash = 'catalog';
+    return url.toString();
+  };
+
+  // Кнопки в секції: фільтр + адреса (щоб посиланням можна було поділитися).
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      apply(b.dataset.filter!);
+      history.replaceState(null, '', urlFor(b.dataset.filter!));
+    }),
+  );
+
+  // Чипи в головному екрані й посилання у футері ведуть на /?category=…#catalog.
+  // Якщо каталог на цій самій сторінці — не перезавантажуємо її, а фільтруємо й прокручуємо.
   document.querySelectorAll<HTMLAnchorElement>('a[data-filter-link]').forEach((a) => {
-    a.addEventListener('click', () => {
-      if (a.getAttribute('href') === '#catalog') apply(a.dataset.filterLink!);
+    a.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (new URL(a.href).pathname !== location.pathname) return;
+      e.preventDefault();
+      const slug = a.dataset.filterLink!;
+      apply(slug);
+      history.pushState(null, '', urlFor(slug));
+      section.scrollIntoView();
     });
   });
+
+  window.addEventListener('popstate', () => apply(fromUrl()));
+
+  // Фільтр з адреси під час відкриття сторінки.
+  if (fromUrl() !== 'all') apply(fromUrl());
 
   // Кнопка «Замовити» в картці: переходимо до форми й підставляємо назву рослини.
   document.querySelectorAll<HTMLAnchorElement>('a[data-order]').forEach((a) => {

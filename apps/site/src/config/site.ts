@@ -50,7 +50,9 @@ export const links = {
 export const routes = {
   home: '/',
   catalog: '#catalog',
-  catalogCategory: (_category: string) => '#catalog',
+  // Каталог з увімкненим фільтром. Поки окремої сторінки магазину немає — секція на головній.
+  // Коли з'явиться сторінка: (slug) => `/catalog?category=${slug}` — фільтр там читає той самий `?category=`.
+  catalogCategory: (slug: string) => (slug === 'all' ? '/#catalog' : `/?category=${slug}#catalog`),
   plant: (_slug: string) => '#',
   favorites: '#',
   cart: '#',
@@ -59,6 +61,48 @@ export const routes = {
   privacy: '#',
   terms: '#',
 };
+
+/*
+ * Фільтри каталогу за адресою `?category=<slug>`.
+ * Правило відбору (`match`):
+ *   - name: частина назви (без урахування регістру) — «лаванд» знайде «Лаванда вузьколиста»;
+ *   - category: категорія з бази (точний збіг або підкатегорія: «rozsada» → «rozsada-kvitiv»);
+ *   - kind: 'plant' — усі рослини.
+ * Без `match` — категорія з таким самим slug. `all` — усе.
+ */
+export interface CatalogFilterRule {
+  name?: string;
+  category?: string;
+  kind?: 'plant';
+}
+export interface CatalogFilter {
+  slug: string;
+  label: string;
+  icon?: string; // назва іконки з components/Icon.astro
+  match?: CatalogFilterRule;
+}
+
+// Чипи «Популярне в магазині» в головному екрані. Міняйте набір тут.
+export const popularFilters: CatalogFilter[] = [
+  { slug: 'lavanda', label: 'Лаванда', icon: 'flower', match: { name: 'лаванд' } },
+  { slug: 'khryzantemy', label: 'Хризантеми', icon: 'flower-2', match: { name: 'хризантем' } },
+  { slug: 'samshyt', label: 'Самшит', icon: 'shrub', match: { name: 'самшит' } },
+  { slug: 'nasinnia', label: 'Насіння', icon: 'bean' },
+  { slug: 'dobryva', label: 'Добрива', icon: 'flask-conical' },
+  { slug: 'horshchyky', label: 'Горщики', icon: 'cylinder' },
+  { slug: 'all', label: 'Усі товари', icon: 'layout-grid' },
+];
+
+// Колонка «Каталог» у футері.
+export const footerCatalogFilters: CatalogFilter[] = [
+  { slug: 'roslyny', label: 'Рослини', match: { kind: 'plant' } },
+  { slug: 'rozsada', label: 'Розсада' },
+  { slug: 'nasinnia', label: 'Насіння' },
+  { slug: 'dobryva', label: 'Добрива' },
+  { slug: 'horshchyky', label: 'Горщики' },
+  { slug: 'instrumenty', label: 'Інструменти й сітки' },
+  { slug: 'all', label: 'Усі товари' },
+];
 
 // Куди надсилати форми. Задається у файлі .env (див. .env.example).
 // Якщо порожньо — форма просто показує подяку.
