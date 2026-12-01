@@ -16,12 +16,13 @@ const columns = [
   {
     title: 'Каталог',
     links: [
-      { label: 'Декоративні кущі', href: routes.catalogCategory('dekoratyvni-kushchi'), filter: 'dekoratyvni-kushchi' },
-      { label: 'Квіти', href: routes.catalogCategory('kvity'), filter: 'kvity' },
-      { label: 'Саджанці', href: routes.catalogCategory('sadzhantsi'), filter: 'sadzhantsi' },
-      { label: 'Розсада квітів', href: routes.catalogCategory('rozsada-kvitiv'), filter: 'rozsada-kvitiv' },
-      { label: 'Розсада овочів', href: routes.catalogCategory('rozsada-ovochiv'), filter: 'rozsada-ovochiv' },
-      { label: 'Усі рослини', href: routes.catalogCategory('all'), filter: 'all' },
+      { label: 'Рослини', href: routes.catalogCategory('roslyny'), filter: 'roslyny' },
+      { label: 'Розсада', href: routes.catalogCategory('rozsada'), filter: 'rozsada' },
+      { label: 'Насіння', href: routes.catalogCategory('nasinnia'), filter: 'nasinnia' },
+      { label: 'Добрива', href: routes.catalogCategory('dobryva'), filter: 'dobryva' },
+      { label: 'Горщики', href: routes.catalogCategory('horshchyky'), filter: 'horshchyky' },
+      { label: 'Інструменти й сітки', href: routes.catalogCategory('instrumenty'), filter: 'instrumenty' },
+      { label: 'Усі товари', href: routes.catalogCategory('all'), filter: 'all' },
     ],
   },
   {
@@ -55,8 +56,8 @@ const columns = [
         <div>
           <h2 class="subscribe__title">Новини сезону</h2>
           <p>
-            Напишемо, коли з’явиться розсада, зацвітуть хризантеми чи будуть нові сорти. Без спаму — кілька листів
-            за сезон.
+            Напишемо, коли з’явиться розсада, зацвітуть хризантеми чи надійдуть нові товари для саду. Без спаму —
+            кілька листів за сезон.
           </p>
         </div>
       </div>
@@ -83,8 +84,8 @@ const columns = [
           <img src="/logo/yaremiia-logo-web-on-dark.svg" alt="ЯРЕМІЯ — простір рослин" height="52" width="240" loading="lazy" />
         </a>
         <p>
-          Сімейне господарство на Львівщині. Самі вирощуємо декоративні кущі, квіти, саджанці й розсаду — і з
-          радістю підкажемо, що приживеться саме у вашому саду.
+          Сімейне господарство на Львівщині. Вирощуємо декоративні кущі, квіти, саджанці й розсаду та підбираємо
+          все потрібне для саду — і з радістю підкажемо, що приживеться саме у вас.
         </p>
         <ul class="socials">
           {socials.map((s) => (

@@ -11,9 +11,10 @@ import { routes } from '../config/site';
     <div class="catalog__top">
       <div class="catalog__intro">
         <Eyebrow icon="sprout">Каталог</Eyebrow>
-        <h2 id="catalog-title" class="h2">Зараз у нас ростуть</h2>
+        <h2 id="catalog-title" class="h2">Популярне зараз</h2>
         <p class="lead">
-          Оберіть рослину й напишіть нам — підкажемо, як її посадити й доглянути, щоб вона радувала вас роками.
+          Рослини з нашого господарства й товари для саду, якими користуємося самі. Не знаєте, що обрати, — напишіть,
+          підкажемо.
         </p>
       </div>
       <div class="filters" role="group" aria-label="Фільтр за категорією">
@@ -28,7 +29,7 @@ import { routes } from '../config/site';
     <div class="catalog__grid" data-catalog-grid>
       {plants.map((p) => <PlantCard plant={p} />)}
     </div>
-    <p class="catalog__empty" data-catalog-empty hidden>У цій категорії поки нічого немає — напишіть нам, підкажемо.</p>
+    <p class="catalog__empty" data-catalog-empty data-soon="Скоро буде — напишіть нам, підкажемо." hidden>У цій категорії поки нічого немає — напишіть нам, підкажемо.</p>
     <p class="visually-hidden" aria-live="polite" data-catalog-status></p>
 
     <div class="catalog__more">

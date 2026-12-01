@@ -13,7 +13,7 @@ const href = routes.plant(plant.slug);
 const photo = plant.photo;
 ---
 
-<article class="plant card" data-category={plant.categorySlug} data-slug={plant.slug}>
+<article class="plant card" data-category={plant.categorySlug} data-kind="plant" data-slug={plant.slug}>
   <div class="plant__media">
     <a href={href} tabindex="-1" aria-hidden="true">
       {photo ? (

@@ -7,18 +7,31 @@ export function initCatalog() {
   const status = document.querySelector<HTMLElement>('[data-catalog-status]');
   if (!buttons.length) return;
 
+  const emptyDefault = empty?.textContent ?? '';
+  const known = new Set(buttons.map((b) => b.dataset.filter));
+
   const apply = (filter: string) => {
     let shown = 0;
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
     cards.forEach((card) => {
       // «rozsada» з головного екрана — уся розсада (rozsada-kvitiv, rozsada-ovochiv).
+      // «roslyny» — усі рослинні категорії разом.
       const cat = card.dataset.category ?? '';
-      const visible = filter === 'all' || cat === filter || cat.startsWith(`${filter}-`);
+      const visible =
+        filter === 'all' ||
+        (filter === 'roslyny' && card.dataset.kind === 'plant') ||
+        cat === filter ||
+        cat.startsWith(`${filter}-`);
       card.hidden = !visible;
       if (visible) shown++;
     });
-    if (empty) empty.hidden = shown > 0;
-    if (status) status.textContent = `Показано рослин: ${shown}`;
+    // Категорія з чипів головного екрана, якої ще немає в базі (насіння, добрива…).
+    const comingSoon = shown === 0 && !known.has(filter) && filter !== 'roslyny';
+    if (empty) {
+      empty.hidden = shown > 0;
+      empty.textContent = comingSoon ? empty.dataset.soon ?? emptyDefault : emptyDefault;
+    }
+    if (status) status.textContent = shown ? `Показано товарів: ${shown}` : (empty?.textContent ?? '');
   };
 
   buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.filter!)));
