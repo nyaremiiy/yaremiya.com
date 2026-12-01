@@ -3,11 +3,11 @@ import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
 import PlantCard from './PlantCard.astro';
 import { categories, plants } from '../lib/data';
-import { routes, popularFilters, footerCatalogFilters } from '../config/site';
+import { routes, footerCatalogFilters } from '../config/site';
 
 // Правила фільтрів за адресою ?category=<slug> (див. config/site.ts) — для скрипта каталогу.
 const filterDefs: Record<string, { label: string; match?: object }> = {};
-for (const f of [...popularFilters, ...footerCatalogFilters]) {
+for (const f of footerCatalogFilters) {
   if (f.slug !== 'all' && !filterDefs[f.slug]) filterDefs[f.slug] = { label: f.label, match: f.match };
 }
 ---

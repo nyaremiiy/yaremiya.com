@@ -78,22 +78,10 @@ export interface CatalogFilterRule {
 export interface CatalogFilter {
   slug: string;
   label: string;
-  icon?: string; // назва іконки з components/Icon.astro
   match?: CatalogFilterRule;
 }
 
-// Чипи «Популярне в магазині» в головному екрані. Міняйте набір тут.
-export const popularFilters: CatalogFilter[] = [
-  { slug: 'lavanda', label: 'Лаванда', icon: 'flower', match: { name: 'лаванд' } },
-  { slug: 'khryzantemy', label: 'Хризантеми', icon: 'flower-2', match: { name: 'хризантем' } },
-  { slug: 'samshyt', label: 'Самшит', icon: 'shrub', match: { name: 'самшит' } },
-  { slug: 'nasinnia', label: 'Насіння', icon: 'bean' },
-  { slug: 'dobryva', label: 'Добрива', icon: 'flask-conical' },
-  { slug: 'horshchyky', label: 'Горщики', icon: 'cylinder' },
-  { slug: 'all', label: 'Усі товари', icon: 'layout-grid' },
-];
-
-// Колонка «Каталог» у футері.
+// Колонка «Каталог» у футері (і всі фільтри, які розуміє адреса ?category=).
 export const footerCatalogFilters: CatalogFilter[] = [
   { slug: 'roslyny', label: 'Рослини', match: { kind: 'plant' } },
   { slug: 'rozsada', label: 'Розсада' },
@@ -102,6 +90,14 @@ export const footerCatalogFilters: CatalogFilter[] = [
   { slug: 'horshchyky', label: 'Горщики' },
   { slug: 'instrumenty', label: 'Інструменти й сітки' },
   { slug: 'all', label: 'Усі товари' },
+];
+
+// Переваги під кнопками головного екрана (не клікабельні).
+// icon — назва іконки з components/Icon.astro; short — коротший текст для телефона (необов'язково).
+export const heroBenefits: { icon: string; text: string; short?: string }[] = [
+  { icon: 'sprout', text: 'Вирощуємо самі' },
+  { icon: 'truck', text: 'Самовивіз і доставка поштою', short: 'Самовивіз і доставка' },
+  { icon: 'message-circle', text: 'Порадимо з вибором' },
 ];
 
 // Куди надсилати форми. Задається у файлі .env (див. .env.example).

@@ -1,5 +1,5 @@
 // Фільтр каталогу. Працює через адресу `?category=<slug>` (див. routes.catalogCategory і
-// popularFilters у config/site.ts): так само працюватиме й на окремій сторінці магазину.
+// footerCatalogFilters у config/site.ts): так само працюватиме й на окремій сторінці магазину.
 
 interface FilterRule {
   name?: string;
