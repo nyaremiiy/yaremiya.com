@@ -1,33 +1,77 @@
 ---
 import Eyebrow from './Eyebrow.astro';
+import Icon, { type IconName } from './Icon.astro';
 import { season } from '../lib/data';
+import { seasonNow } from '../data/season-now';
 
 // Місяць під час збірки — лише запасний варіант; у браузері скрипт нижче бере поточну дату.
 const buildMonth = new Date().getMonth();
 const inRange = (m: number, from: number, to: number) => m >= from && m <= to;
 const fmt = (from: number, to: number) =>
-  from === to ? season.monthsFull[from] : `${season.monthsFull[from]} – ${season.monthsFull[to]}`;
-const rowsCount = season.rows.length;
+  from === 0 && to === 11
+    ? 'цілий рік'
+    : from === to
+      ? season.monthsFull[from]
+      : `${season.monthsFull[from]} – ${season.monthsFull[to]}`;
+
+// Рядки сітки календаря: шапка, потім для кожної групи — рядок-заголовок і рядки товарів.
+type CalRow =
+  | { type: 'group'; title: string; first: boolean; row: number }
+  | { type: 'item'; name: string; kind: string; segments: { from: number; to: number }[]; row: number };
+const calRows: CalRow[] = [];
+const heights = ['40px'];
+season.groups.forEach((g, gi) => {
+  calRows.push({ type: 'group', title: g.title, first: gi === 0, row: heights.length + 1 });
+  heights.push(gi === 0 ? '40px' : '48px');
+  for (const r of g.rows) {
+    calRows.push({ type: 'item', ...r, row: heights.length + 1 });
+    heights.push('52px');
+  }
+});
 ---
 
-<section id="season" class="section season" aria-labelledby="season-title">
+<section id="season" class="section season" aria-labelledby="season-title" data-months-in={JSON.stringify(season.monthsIn)}>
   <div class="container">
     <div class="season__intro">
       <Eyebrow icon="calendar-days">Сезон</Eyebrow>
-      <h2 id="season-title" class="h2">Що й коли у нас росте</h2>
+      <h2 id="season-title" class="h2">Що й коли потрібно вашому саду</h2>
       <p class="lead">
-        Кожна рослина має свій час. Смуга показує місяці, коли її можна в нас купити, а підсвічений стовпчик — що
-        є просто зараз.
+        Рослини мають свій сезон, а товари для саду знадобляться в потрібний момент. Смуга показує, коли це можна в
+        нас купити, а підсвічений стовпчик — що актуально просто зараз.
       </p>
     </div>
 
+    <!-- Зараз, у <місяці>: підказки на поточний місяць (усі 12 місяців у розмітці, видно лише поточний) -->
+    <section class="now" aria-labelledby="season-now-title">
+      <h3 id="season-now-title" class="now__title">
+        <Icon name="sun" size={16} />
+        <span>Зараз, у <span data-now-month>{season.monthsIn[buildMonth]}</span></span>
+      </h3>
+      {seasonNow.map((tips, m) => (
+        <ul class="now__list" data-now-list={m} hidden={m !== buildMonth}>
+          {tips.map((t) => (
+            <li>
+              <a class="now-card" href={t.href} data-filter-link={t.filter}>
+                <span class="now-card__icon"><Icon name={t.icon as IconName} size={22} /></span>
+                <span class="now-card__body">
+                  <strong class="now-card__title">{t.title}</strong>
+                  <span class="now-card__text">{t.text}</span>
+                  <span class="now-card__action">{t.action} <Icon name="arrow-right" size={16} /></span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </section>
+
     <div class="season__card card">
-      <div class="season__scroll" tabindex="0" role="region" aria-label="Сезонний календар, можна прокрутити">
+      <div class="season__scroll" tabindex="0" role="region" aria-label="Сезонний календар: рослини й товари для саду">
         <div
           class="cal"
           data-season
           data-month={buildMonth}
-          style={`grid-template-rows: 40px repeat(${rowsCount}, 52px)`}
+          style={`grid-template-rows: ${heights.join(' ')}`}
         >
           <div
             class="cal__now"
@@ -37,7 +81,7 @@ const rowsCount = season.rows.length;
           >
           </div>
 
-          <div class="cal__head-label" style="grid-column:1;grid-row:1">Рослина</div>
+          <div class="cal__head-label" style="grid-column:1;grid-row:1">Що купити</div>
           {season.months.map((m, i) => (
             <div
               class:list={['cal__month', { 'is-current': i === buildMonth }]}
@@ -48,25 +92,31 @@ const rowsCount = season.rows.length;
             </div>
           ))}
 
-          {season.rows.map((r, i) => (
-            <>
-              <div class="cal__name" style={`grid-column:1;grid-row:${i + 2}`}>
-                <strong>{r.name}</strong>
-                <span>{r.kind}</span>
-              </div>
-              <div class="cal__track" aria-hidden="true" style={`grid-row:${i + 2}`}></div>
-              {r.segments.map((seg) => (
-                <div
-                  class:list={['cal__bar', { 'is-now': inRange(buildMonth, seg.from, seg.to) }]}
-                  data-from={seg.from}
-                  data-to={seg.to}
-                  style={`grid-column:${seg.from + 2} / ${seg.to + 3};grid-row:${i + 2}`}
-                >
-                  <span>{fmt(seg.from, seg.to)}</span>
+          {calRows.map((r) =>
+            r.type === 'group' ? (
+              <h4 class:list={['cal__group', { 'cal__group--first': r.first }]} style={`grid-row:${r.row}`}>
+                {r.title}
+              </h4>
+            ) : (
+              <>
+                <div class="cal__name" style={`grid-column:1;grid-row:${r.row}`}>
+                  <strong>{r.name}</strong>
+                  <span>{r.kind}</span>
                 </div>
-              ))}
-            </>
-          ))}
+                <div class="cal__track" aria-hidden="true" style={`grid-row:${r.row}`}></div>
+                {r.segments.map((seg) => (
+                  <div
+                    class:list={['cal__bar', { 'is-now': inRange(buildMonth, seg.from, seg.to) }]}
+                    data-from={seg.from}
+                    data-to={seg.to}
+                    style={`grid-column:${seg.from + 2} / ${seg.to + 3};grid-row:${r.row}`}
+                  >
+                    <span>{fmt(seg.from, seg.to)}</span>
+                  </div>
+                ))}
+              </>
+            ),
+          )}
         </div>
       </div>
 
@@ -87,6 +137,72 @@ const rowsCount = season.rows.length;
     margin-bottom: 40px;
   }
   .season__card { padding: 28px 32px; }
+
+  /* Зараз, у <місяці> */
+  .now { margin-bottom: 28px; }
+  .now__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+  .now__title :global(svg) { flex: none; color: var(--color-brand-strong); }
+  .now__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .now__list[hidden] { display: none; }
+  .now__list > li { display: flex; }
+  .now-card {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow .25s, transform .25s;
+  }
+  .now-card:hover { box-shadow: var(--shadow-raised); transform: translateY(-2px); }
+  .now-card__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--color-surface-300); /* #E3EADF */
+    color: var(--color-brand-strong); /* #4D7339 */
+  }
+  .now-card__body { display: flex; flex-direction: column; gap: 4px; }
+  .now-card__title { font-size: 16px; line-height: 22px; font-weight: 700; color: var(--color-ink); }
+  .now-card__text { font-size: 14px; line-height: 21px; color: var(--color-ink-muted); }
+  .now-card__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--color-brand-strong);
+  }
+  .now-card__action :global(svg) { transition: transform .2s; }
+  .now-card:hover .now-card__action :global(svg) { transform: translateX(3px); }
+  @media (prefers-reduced-motion: reduce) {
+    .now-card, .now-card__action :global(svg) { transition: none; }
+    .now-card:hover { transform: none; }
+  }
 
   .season__scroll {
     overflow-x: auto;
@@ -132,6 +248,27 @@ const rowsCount = season.rows.length;
   .cal__month.is-current {
     font-weight: 700;
     color: var(--color-ink);
+  }
+
+  /* Рядок-заголовок групи («Рослини», «Для саду»): на всю ширину, без смуги */
+  .cal__group {
+    grid-column: 1 / -1;
+    align-self: end;
+    z-index: 1;
+    padding-bottom: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+  }
+  .cal__group:not(.cal__group--first) {
+    align-self: stretch;
+    display: flex;
+    align-items: flex-end;
+    margin-top: 6px;
+    border-top: 1px solid var(--color-line);
   }
 
   .cal__name {
@@ -200,9 +337,21 @@ const rowsCount = season.rows.length;
 
 <script>
   // Підсвічуємо поточний місяць за датою на пристрої відвідувача.
+  const month = new Date().getMonth();
+
+  // Зараз, у <місяці>: показуємо підказки поточного місяця.
+  const section = document.querySelector<HTMLElement>('#season');
+  const monthName = section?.querySelector<HTMLElement>('[data-now-month]');
+  try {
+    const monthsIn: string[] = JSON.parse(section?.dataset.monthsIn ?? '[]');
+    if (monthName && monthsIn[month]) monthName.textContent = monthsIn[month];
+  } catch {}
+  section?.querySelectorAll<HTMLElement>('[data-now-list]').forEach((ul) => {
+    ul.hidden = Number(ul.dataset.nowList) !== month;
+  });
+
   const cal = document.querySelector<HTMLElement>('[data-season]');
   if (cal) {
-    const month = new Date().getMonth();
     if (String(month) !== cal.dataset.month) {
       cal.dataset.month = String(month);
       const now = cal.querySelector<HTMLElement>('[data-now]');
