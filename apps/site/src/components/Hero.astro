@@ -5,11 +5,12 @@ import heroImg from '../assets/images/hero-greenhouse.jpg';
 import { routes } from '../config/site';
 
 const chips: { label: string; icon: IconName; filter: string }[] = [
-  { label: 'Декоративні кущі', icon: 'shrub', filter: 'dekoratyvni-kushchi' },
-  { label: 'Квіти', icon: 'flower-2', filter: 'kvity' },
-  { label: 'Розсада', icon: 'sprout', filter: 'rozsada' },
-  { label: 'Саджанці', icon: 'tree-deciduous', filter: 'sadzhantsi' },
-  { label: 'Усі рослини', icon: 'layout-grid', filter: 'all' },
+  { label: 'Рослини', icon: 'sprout', filter: 'roslyny' },
+  { label: 'Насіння', icon: 'bean', filter: 'nasinnia' },
+  { label: 'Добрива', icon: 'flask-conical', filter: 'dobryva' },
+  { label: 'Горщики', icon: 'cylinder', filter: 'horshchyky' },
+  { label: 'Інструменти', icon: 'shovel', filter: 'instrumenty' },
+  { label: 'Усі товари', icon: 'layout-grid', filter: 'all' },
 ];
 ---
 
@@ -33,10 +34,10 @@ const chips: { label: string; icon: IconName; filter: string }[] = [
       <Icon name="map-pin" size={16} />
       <span>Сімейне господарство · Мужиловичі, Львівщина</span>
     </p>
-    <h1 id="hero-title" class="hero__title">Саджанці, квіти та розсада від сімейного господарства</h1>
+    <h1 id="hero-title" class="hero__title">Саджанці, квіти й усе для вашого саду</h1>
     <p class="hero__text">
-      Лаванда, хризантеми, самшит, саджанці декоративних кущів і розсада квітів та овочів — для саду, клумби
-      й балкона. Усе вирощуємо самі й дбайливо доглядаємо кожну рослину.
+      Вирощуємо лаванду, хризантеми, самшит, саджанці й розсаду, а ще підбираємо все, що потрібно для саду:
+      насіння, добрива, горщики, сітки й інструменти. Підкажемо, що обрати і як доглядати.
     </p>
     <div class="hero__buttons">
       <a class="btn btn--leaf" href={routes.catalog}>
@@ -48,7 +49,7 @@ const chips: { label: string; icon: IconName; filter: string }[] = [
         Як замовити
       </a>
     </div>
-    <ul class="hero__chips" aria-label="Категорії рослин">
+    <ul class="hero__chips" aria-label="Категорії товарів">
       {chips.map((c) => (
         <li>
           <a class="hero-chip on-dark" href={routes.catalogCategory(c.filter)} data-filter-link={c.filter}>
