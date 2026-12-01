@@ -22,8 +22,8 @@ import { routes, heroBenefits } from '../config/site';
 
   <div class="hero__content">
     <p class="hero__badge">
-      <Icon name="map-pin" size={16} />
-      <span>Сімейне господарство · Мужиловичі, Львівщина</span>
+      <Icon name="sprout" size={20} />
+      <span>Сімейне господарство&nbsp;· Мужиловичі, Львівщина</span>
     </p>
     <h1 id="hero-title" class="hero__title">Саджанці, квіти й усе для вашого саду</h1>
     <p class="hero__text">
@@ -115,23 +115,17 @@ import { routes, heroBenefits } from '../config/site';
     text-align: center;
   }
 
+  /* Підпис над заголовком — простий рядок з іконкою, без плашки */
   .hero__badge {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 14px 6px 10px;
-    border-radius: 999px;
-    background: rgba(20, 28, 22, 0.35);
-    box-shadow: inset 0 0 0 1px rgba(156, 194, 122, 0.3);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    color: var(--color-leaf);
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    gap: 10px;
+    color: #E3EADF;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
   }
+  .hero__badge :global(svg) { flex: none; color: var(--color-leaf); }
 
   .hero__title {
     font-size: clamp(34px, 4.2vw, 60px);
@@ -211,11 +205,15 @@ import { routes, heroBenefits } from '../config/site';
     .benefit__long { display: none; }
     .benefit__short { display: inline; }
   }
+  @media (max-width: 600px) {
+    /* Якщо підпис переноситься — іконка йде разом з першим рядком, а не висить збоку */
+    .hero__badge { display: block; font-size: 14px; line-height: 20px; text-wrap: balance; }
+    .hero__badge :global(svg) { display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; }
+  }
   @media (max-width: 480px) {
     .hero__media { inset: 8px; border-radius: 22px; }
     .hero__content { padding: calc(64px + 44px) 20px 48px; }
     .hero__title { font-size: 32px; }
-    .hero__badge { letter-spacing: 0.12em; font-size: 11px; }
     .hero__buttons { flex-direction: column; align-self: stretch; }
     .hero__buttons .btn { width: 100%; }
   }
