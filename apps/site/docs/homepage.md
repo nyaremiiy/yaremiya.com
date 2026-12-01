@@ -60,15 +60,12 @@
 - Кнопки:
   - «Переглянути каталог» (основна світла, іконка `arrow-right` справа) → `#catalog`;
   - «Як замовити» (скляна, іконка `message-circle` зліва) → `#order`.
-- Чипи «найпопулярніше» (через 40 px, скляні: `rgba(240,243,238,0.12)`, blur 6, 14 px / 600, іконки кольору `#9CC27A`; `aria-label` списку — «Популярне в магазині»; на телефоні переносяться по кілька в ряд). Набір і правила відбору — `popularFilters` у `src/config/site.ts`:
-  - Лаванда (`flower`) → `lavanda` — рослини, в назві яких є «лаванд»;
-  - Хризантеми (`flower-2`) → `khryzantemy` — у назві «хризантем»;
-  - Самшит (`shrub`) → `samshyt` — у назві «самшит»;
-  - Насіння (`bean`) → категорія `nasinnia`;
-  - Добрива (`flask-conical`) → категорія `dobryva`;
-  - Горщики (`cylinder`) → категорія `horshchyky`;
-  - Усі товари (`layout-grid`) → `all`.
-  - Посилання — `routes.catalogCategory(slug)`: поки `/?category=<slug>#catalog` (на головній — без перезавантаження: фільтр + прокрутка до каталогу); коли буде сторінка магазину — `/catalog?category=<slug>`.
+- Під кнопками — **рядок переваг** (замість чипів категорій; не клікабельний, без фону, рамок і ефектів наведення). `<ul aria-label="Чому з нами зручно">`, тексти — `heroBenefits` у `src/config/site.ts`:
+  - `sprout` — «Вирощуємо самі»;
+  - `truck` — «Самовивіз і доставка поштою» (на телефоні — «Самовивіз і доставка»);
+  - `message-circle` — «Порадимо з вибором».
+  - Комп'ютер і планшет (від 768 px): відступ зверху 40 px, по центру, завжди один рядок (`nowrap`); іконка 20 px `#9CC27A` + текст 15 px / 500 `#E3EADF`, між ними 10 px; між пунктами — лінія 1 px `rgba(240,243,238,0.22)`, по 22 px з боків.
+  - Телефон (до 767 px): сітка 3 × 1 однакових колонок, по центру іконка 20 px над текстом 13 / 17 / 500, без ліній.
 
 ## 2. Каталог `#catalog` (фон `#F0F3EE`)
 
@@ -237,4 +234,4 @@
 
 ## Іконки Lucide на сторінці
 
-`map-pin`, `arrow-right`, `arrow-up`, `message-circle`, `shrub`, `flower-2`, `sprout`, `tree-deciduous`, `layout-grid`, `heart`, `shopping-bag`, `phone`, `heart-handshake`, `users`, `house`, `calendar-days`, `shopping-basket`, `truck`, `package`, `send`, `clock`, `mail`, `navigation`, `leaf`, `bean`, `flask-conical`, `cylinder`, `shovel`, `instagram`, `facebook`.
+`map-pin`, `arrow-right`, `arrow-up`, `message-circle`, `shrub`, `flower-2`, `sprout`, `tree-deciduous`, `layout-grid`, `heart`, `shopping-bag`, `phone`, `heart-handshake`, `users`, `house`, `calendar-days`, `shopping-basket`, `truck`, `package`, `send`, `clock`, `mail`, `navigation`, `leaf`, `shovel`, `instagram`, `facebook`.
