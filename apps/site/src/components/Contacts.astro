@@ -1,11 +1,13 @@
 ---
+import Decor from './Decor.astro';
 import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
 import { business, links, map } from '../config/site';
 const { manager, owner } = business.phones;
 ---
 
-<section id="contacts" class="section contacts" aria-labelledby="contacts-title">
+<section id="contacts" class="section contacts has-decor" aria-labelledby="contacts-title">
+  <Decor src="/decor/lines.svg" height={130} opacity={0.4} left={-60} bottom={36} flip hideOnPhone />
   <div class="container contacts__grid">
     <div class="contacts__info">
       <div class="contacts__intro">

@@ -1,4 +1,5 @@
 ---
+import Decor from './Decor.astro';
 import Eyebrow from './Eyebrow.astro';
 import Icon, { type IconName } from './Icon.astro';
 import { business, endpoints, links } from '../config/site';
@@ -29,7 +30,10 @@ const contactBtns: { label: string; icon: IconName; href: string; main?: boolean
 ];
 ---
 
-<section id="order" class="section order on-dark" aria-labelledby="order-title">
+<section id="order" class="section order on-dark has-decor" aria-labelledby="order-title">
+  <!-- Кола зсунуті в кут сильніше, ніж у макеті (−140): інакше їх видно крізь напівпрозорі кнопки й чипи -->
+  <Decor src="/decor/rings-light.svg" height={440} opacity={0.4} left={-260} bottom={-260} />
+  <Decor src="/decor/lines-light.svg" height={120} opacity={0.35} right={-40} top={48} />
   <div class="container order__grid">
     <div class="order__info">
       <div class="order__head">

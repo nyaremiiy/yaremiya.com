@@ -90,6 +90,10 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 
 .section { padding-block: var(--section-y); }
 
+/* Секція з декоративними елементами (components/Decor.astro): декор під вмістом і не вилазить за край */
+.has-decor { position: relative; overflow: hidden; }
+.has-decor > .container { position: relative; z-index: 1; }
+
 /* Заголовок секції та опис */
 .h2 {
   font-size: clamp(30px, 3vw, 40px);
