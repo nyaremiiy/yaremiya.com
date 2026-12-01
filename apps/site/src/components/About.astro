@@ -1,4 +1,5 @@
 ---
+import Decor from './Decor.astro';
 import { Picture } from 'astro:assets';
 import Eyebrow from './Eyebrow.astro';
 import Icon, { type IconName } from './Icon.astro';
@@ -12,7 +13,8 @@ const facts: { icon: IconName; title: string; text: string }[] = [
 ];
 ---
 
-<section id="about" class="section about" aria-labelledby="about-title">
+<section id="about" class="section about has-decor" aria-labelledby="about-title">
+  <Decor src="/decor/half.svg" height={300} opacity={0.55} right={-60} bottom={-20} hideOnPhone />
   <div class="container about__grid">
     <figure class="about__photo">
       <Picture

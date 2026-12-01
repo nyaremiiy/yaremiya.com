@@ -1,4 +1,5 @@
 ---
+import Decor from './Decor.astro';
 import Eyebrow from './Eyebrow.astro';
 import Icon, { type IconName } from './Icon.astro';
 import { season } from '../lib/data';
@@ -30,7 +31,8 @@ season.groups.forEach((g, gi) => {
 });
 ---
 
-<section id="season" class="section season" aria-labelledby="season-title" data-months-in={JSON.stringify(season.monthsIn)}>
+<section id="season" class="section season has-decor" aria-labelledby="season-title" data-months-in={JSON.stringify(season.monthsIn)}>
+  <Decor src="/decor/arcs.svg" height={220} opacity={0.45} right={-30} top={40} />
   <div class="container">
     <div class="season__intro">
       <Eyebrow icon="calendar-days">Сезон</Eyebrow>

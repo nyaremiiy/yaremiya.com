@@ -1,0 +1,97 @@
+---
+// Декоративний геометричний елемент на фоні секції (кола, півкола, лінії з public/decor/).
+// Лежить ПІД вмістом: секції потрібен клас `has-decor` (див. styles/global.css).
+// Розміри — для комп'ютера; планшет (до 1024 px) — × 0,7; телефон (до 600 px) — × 0,5
+// і прозорість ще на 0,04 менша, або зовсім сховати (`hideOnPhone`).
+interface Props {
+  src: string; // напр. '/decor/rings.svg'
+  height: number; // px на комп'ютері
+  opacity: number;
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+  flip?: boolean; // дзеркально по горизонталі
+  hideOnPhone?: boolean;
+  /** Окрема позиція на телефоні (px), якщо пропорційна (× 0,5) заходить під текст */
+  phone?: { top?: number; right?: number; bottom?: number; left?: number };
+}
+const { src, height, opacity, top, right, bottom, left, flip = false, hideOnPhone = false, phone = {} } = Astro.props;
+
+// Пропорції файлів (з viewBox) — щоб місце під картинку було відоме до завантаження:
+// без цього ліниве завантаження бачить картинку шириною 0 і не вантажить її.
+const ratios: Record<string, [number, number]> = {
+  'rings.svg': [400, 400],
+  'rings-light.svg': [400, 400],
+  'half.svg': [440, 320],
+  'arcs.svg': [440, 240],
+  'lines.svg': [320, 160],
+  'lines-light.svg': [320, 160],
+};
+const [vw, vh] = ratios[src.split('/').pop() ?? ''] ?? [1, 1];
+const width = Math.round((height * vw) / vh);
+
+const vars = [
+  `--h:${height}px`,
+  `--o:${opacity}`,
+  top != null && `--top:${top}px`,
+  right != null && `--right:${right}px`,
+  bottom != null && `--bottom:${bottom}px`,
+  left != null && `--left:${left}px`,
+  phone.top != null && `--p-top:${phone.top}px`,
+  phone.right != null && `--p-right:${phone.right}px`,
+  phone.bottom != null && `--p-bottom:${phone.bottom}px`,
+  phone.left != null && `--p-left:${phone.left}px`,
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<img
+  class:list={['decor', { 'decor--flip': flip, 'decor--hide-phone': hideOnPhone }]}
+  src={src}
+  width={width}
+  height={height}
+  alt=""
+  aria-hidden="true"
+  loading="lazy"
+  decoding="async"
+  draggable="false"
+  style={vars}
+/>
+
+<style>
+  .decor {
+    --k: 1;
+    position: absolute;
+    z-index: 0;
+    /* Сторона без значення → змінна не задана → властивість стає auto */
+    top: calc(var(--top) * var(--k));
+    right: calc(var(--right) * var(--k));
+    bottom: calc(var(--bottom) * var(--k));
+    left: calc(var(--left) * var(--k));
+    width: auto;
+    height: calc(var(--h) * var(--k));
+    max-width: none;
+    opacity: var(--o);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .decor--flip { transform: scaleX(-1); }
+
+  @media (max-width: 1024px) {
+    .decor { --k: 0.7; }
+  }
+  @media (max-width: 600px) {
+    .decor {
+      --k: 0.5;
+      opacity: calc(var(--o) - 0.04);
+      top: var(--p-top, calc(var(--top) * var(--k)));
+      right: var(--p-right, calc(var(--right) * var(--k)));
+      bottom: var(--p-bottom, calc(var(--bottom) * var(--k)));
+      left: var(--p-left, calc(var(--left) * var(--k)));
+    }
+    .decor--hide-phone { display: none; }
+  }
+</style>

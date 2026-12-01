@@ -260,3 +260,25 @@
 ## Іконки Lucide на сторінці
 
 `map-pin`, `arrow-right`, `arrow-up`, `message-circle`, `shrub`, `flower-2`, `sprout`, `tree-deciduous`, `layout-grid`, `heart`, `shopping-bag`, `phone`, `heart-handshake`, `users`, `house`, `calendar-days`, `shopping-basket`, `truck`, `package`, `send`, `clock`, `mail`, `navigation`, `leaf`, `shovel`, `instagram`, `facebook`.
+
+## Декоративні ілюстрації
+
+Прості геометричні елементи на фоні секцій — тонкі лінії 1,5 px і м'які заливки у фірмовому зеленому (`public/decor/`). Рослинні малюнки власник відхилив — не використовувати.
+
+- Компонент `src/components/Decor.astro`: `<img alt="" aria-hidden="true" loading="lazy">` з явними `width`/`height` (пропорції з viewBox — інакше ліниве завантаження бачить картинку шириною 0); `position: absolute`, `pointer-events: none`, `user-select: none`, `z-index: 0`, без анімації.
+- Секція з декором — клас `has-decor` (`position: relative; overflow: hidden`), її `.container` — `position: relative; z-index: 1`: декор завжди під текстом і картками.
+- Розміщення (комп'ютер, 1440 px):
+
+| Секція | Файл | Позиція | Висота | Прозорість |
+|---|---|---|---|---|
+| Популярне зараз `#catalog` | `rings.svg` | top −110, right −110 (телефон: −95 / −95) | 420 | 0.45 |
+| Про нас `#about` | `half.svg` | right −60, bottom −20 | 300 | 0.55 |
+| Сезон `#season` | `arcs.svg` | right −30, top 40 | 220 | 0.45 |
+| Як замовити `#order` | `rings-light.svg` | left −260, bottom −260 | 440 | 0.40 |
+| Як замовити `#order` | `lines-light.svg` | right −40, top 48 | 120 | 0.35 |
+| Контакти `#contacts` | `lines.svg`, дзеркально | left −60, bottom 36 | 130 | 0.40 |
+
+- Планшет (до 1024 px): розмір і зсуви × 0,7. Телефон (до 600 px): × 0,5, прозорість ще −0,04; у `#about` і `#contacts` — сховано.
+- Головний екран і футер — без ілюстрацій.
+- Ілюстрації не повинні заважати читати текст: якщо на якійсь ширині заходять під текст — зменшити або зсунути до краю (`phone` у `Decor` — окрема позиція для телефона).
+
