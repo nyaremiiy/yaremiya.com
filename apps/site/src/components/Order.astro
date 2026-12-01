@@ -8,17 +8,25 @@ const steps = [
   { title: 'Напишіть або залиште заявку', text: 'Відкладемо замовлення для вас і скажемо точну суму.' },
   {
     title: 'Отримайте замовлення',
-    text: 'Заберіть самі, отримайте безкоштовну доставку поблизу або посилку поштою.',
+    text: `Заберіть самі, отримайте безкоштовну доставку в межах ${business.delivery.radius} або посилку Новою поштою чи Укрпоштою.`,
   },
 ];
 
 const delivery: { icon: IconName; text: string }[] = [
   { icon: 'house', text: 'Самовивіз з господарства' },
-  { icon: 'truck', text: `Безкоштовно поблизу ${business.delivery.radius}` },
-  { icon: 'package', text: `Поштою по Україні — ${business.delivery.carrier}` },
+  { icon: 'truck', text: `Безкоштовно до ${business.delivery.radius}` },
+  { icon: 'package', text: business.delivery.carriers.join(' або ') },
 ];
 
 const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
+
+// Кнопки зв'язку — завжди в один рядок. Перша (Viber) — основна, світло-зелена.
+const contactBtns: { label: string; icon: IconName; href: string; main?: boolean }[] = [
+  { label: 'Viber', icon: 'message-circle', href: links.viber, main: true },
+  { label: 'Telegram', icon: 'send', href: links.telegram },
+  { label: 'WhatsApp', icon: 'message-circle-more', href: links.whatsapp },
+  { label: 'Подзвонити', icon: 'phone', href: `tel:${business.phones.manager.tel}` },
+];
 ---
 
 <section id="order" class="section order on-dark" aria-labelledby="order-title">
@@ -51,18 +59,12 @@ const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
       </ul>
 
       <div class="contact-btns">
-        <a class="btn btn--leaf cbtn" href={links.viber}>
-          <Icon name="message-circle" size={20} />
-          Написати у Viber
-        </a>
-        <a class="btn btn--glass cbtn" href={links.telegram}>
-          <Icon name="send" size={20} />
-          Telegram
-        </a>
-        <a class="btn btn--glass cbtn" href={`tel:${business.phones.manager.tel}`}>
-          <Icon name="phone" size={20} />
-          Подзвонити
-        </a>
+        {contactBtns.map((b) => (
+          <a class:list={['btn', b.main ? 'btn--leaf' : 'btn--glass', 'cbtn']} href={b.href}>
+            <Icon name={b.icon} size={18} />
+            <span>{b.label}</span>
+          </a>
+        ))}
       </div>
     </div>
 
@@ -127,11 +129,12 @@ const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
 
   .order__grid {
     display: grid;
-    grid-template-columns: 1fr minmax(0, 560px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
     gap: 64px;
     align-items: start;
   }
   .order__info {
+    container: order-info / inline-size;
     display: flex;
     flex-direction: column;
     gap: 32px;
@@ -196,14 +199,15 @@ const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
   }
   .way :global(svg) { color: var(--color-leaf); }
 
+  /* Кнопки зв'язку — завжди один рядок, без переносів (рішення власника) */
   .contact-btns {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
     padding-top: 28px;
     border-top: 1px solid rgba(240, 243, 238, 0.14);
   }
-  .cbtn { height: 52px; padding: 0 24px; }
+  .cbtn { height: 52px; padding: 0 18px; gap: 8px; white-space: nowrap; }
 
   /* Форма */
   .form-wrap {
@@ -216,6 +220,7 @@ const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
   .form-wrap :focus-visible { outline-color: var(--color-focus); }
 
   .lead-form {
+    container: lead-form / inline-size;
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -276,9 +281,10 @@ const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
   }
   .field__err:empty { display: none; }
 
+  /* Пігулки «Як зручніше зв'язатися» — теж в один рядок */
   .radios__list {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
   }
   .radio {
@@ -331,11 +337,45 @@ const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
   .thanks__text { color: var(--color-ink-muted); }
   .thanks__text a { color: var(--color-brand-strong); font-weight: 600; white-space: nowrap; }
 
-  @media (max-width: 1024px) {
+  /* До 1100 px — форма під текстом: поруч ліва колонка була б завузька для кнопок у один рядок */
+  @media (max-width: 1100px) {
     .order__grid { grid-template-columns: 1fr; gap: 48px; }
+  }
+  /* Вузька колонка (телефон, а також ноутбук 1025–1280 px, де колонка поруч із формою):
+     4 однакові кнопки в ряд, іконка над підписом; Viber лишається виділеною кольором */
+  @container order-info (max-width: 599px) {
+    .contact-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .cbtn {
+      flex-direction: column;
+      gap: 4px;
+      height: 64px;
+      padding: 0 2px;
+      border-radius: 16px; /* у вузьких кнопках кругла «пігулка» притискає підпис до країв */
+      font-size: 12px;
+      line-height: 16px;
+    }
+    .cbtn :global(svg) { width: 20px; height: 20px; }
+  }
+  /* Вузька форма: пігулки — сітка 4 колонки на всю ширину. Кружечок вибору ховаємо
+     (поле лишається доступним), вибране видно за фоном і рамкою пігулки */
+  @container lead-form (max-width: 480px) {
+    .radios__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .radio {
+      position: relative;
+      justify-content: center;
+      padding: 0 2px;
+      border-radius: 12px;
+      font-size: 12px !important;
+    }
+    .radio input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
   }
   @media (max-width: 480px) {
     .form-wrap { padding: 24px 20px; }
-    .contact-btns .cbtn { flex: 1 1 100%; }
   }
 </style>
