@@ -1,21 +1,57 @@
 ---
 import Icon from './Icon.astro';
 import { statuses, type Plant } from '../lib/data';
+import { isPlantCategory } from '../lib/catalog';
+import { normalizeSearch } from '../lib/search';
 import { routes } from '../config/site';
 
 interface Props {
   plant: Plant;
-  /** Прихована з самого початку (напр. понад 8 у «Усі» в «Популярне зараз»). */
+  /** 'home' — «Популярне зараз» (кнопка «Замовити»); 'shop' — каталог (кнопка «В кошик» / «Передзамовити»). */
+  variant?: 'home' | 'shop';
+  /** Прихована з самого початку (понад ліміт або не з цієї категорії). */
   hidden?: boolean;
+  /** Перші картки першого екрана — 'eager'; найперша — ще й fetchpriority="high". */
+  loading?: 'eager' | 'lazy';
+  priority?: boolean;
+  /** Порядок «Спершу популярні» (для сортування в каталозі). */
+  index?: number;
+  /** Прихована лише «Показати ще» (без JavaScript показується, див. ShopDocument). */
+  pageHidden?: boolean;
 }
-const { plant, hidden = false } = Astro.props;
+const { plant, variant = 'home', hidden = false, loading = 'lazy', priority = false, index = 0, pageHidden = false } = Astro.props;
 const status = statuses[plant.status];
 const href = routes.plant(plant.slug);
+const isPlant = isPlantCategory(plant.categorySlug);
+// «від» — для рослин (різні розміри) або коли в товару кілька різних цін.
+const prices = new Set(plant.sizes.map((s) => s.price).filter((p) => p != null));
+const showFrom = isPlant || prices.size > 1;
+const preorder = plant.status === 'preorder';
 // Фото вже підготовлені під час завантаження в CRM (квадрат, WebP 400 / 800 / 1600 px).
 const photo = plant.photo;
+const cond = Object.entries(plant.conditions ?? {})
+  .filter(([, v]) => v)
+  .map(([k]) => k)
+  .join(' ');
+const shop = variant === 'shop';
 ---
 
-<article class="plant card" hidden={hidden} data-category={plant.categorySlug} data-kind="plant" data-name={plant.name.toLowerCase()} data-slug={plant.slug}>
+
+<article
+  class:list={['plant card', { 'plant--shop': shop }]}
+  hidden={hidden}
+  data-category={plant.categorySlug}
+  data-kind={isPlant ? 'plant' : 'good'}
+  data-name={plant.name.toLowerCase()}
+  data-slug={plant.slug}
+  data-status={shop ? plant.status : undefined}
+  data-price={shop ? (plant.priceFrom ?? '') : undefined}
+  data-cond={shop ? cond : undefined}
+  data-created={shop ? Date.parse(plant.createdAt) : undefined}
+  data-pop={shop ? index : undefined}
+  data-page-hidden={pageHidden ? '' : undefined}
+  data-search={shop ? normalizeSearch(`${plant.name} ${plant.shortDescription} ${plant.categoryName}`) : undefined}
+>
   <div class="plant__media">
     <a href={href} tabindex="-1" aria-hidden="true">
       {photo ? (
@@ -26,9 +62,12 @@ const photo = plant.photo;
           width={Math.min(photo.width, 800)}
           height={Math.min(photo.height, 800)}
           alt={photo.alt}
-          loading="lazy"
-          decoding="async"
+          loading={loading}
+          fetchpriority={priority ? 'high' : undefined}
+          decoding={priority ? undefined : 'async'}
         />
+      ) : isPlant ? (
+        <span class="plant__nophoto"><Icon name="sprout" size={44} /><span>Фото — навесні</span></span>
       ) : (
         <span class="plant__nophoto"><Icon name="package" size={44} /><span>Фото товару — скоро</span></span>
       )}
@@ -54,17 +93,38 @@ const photo = plant.photo;
     <div class="plant__foot">
       {plant.priceFrom != null ? (
         <p class="price">
-          <span class="price__from">від</span>
+          {showFrom && <span class="price__from">від</span>}
           <span class="price__sum">{plant.priceFrom} грн</span>
           {plant.unit && <span class="price__unit">/{plant.unit}</span>}
         </p>
       ) : (
         <p class="plant__noprice">Ціна навесні</p>
       )}
-      <a class="plant__order" href="#order-form" data-order={plant.name}>
-        <Icon name="message-circle" size={18} />
-        Замовити
-      </a>
+      {shop ? (
+        <button
+          class:list={['plant__cart', { 'plant__cart--pre': preorder }]}
+          type="button"
+          data-cart={plant.slug}
+          data-size={plant.cartSizeId ?? undefined}
+          data-preorder={preorder ? '' : undefined}
+          data-name={plant.name}
+          aria-label={`${preorder ? 'Передзамовити' : 'В кошик'}: ${plant.name}`}
+        >
+          <span class="plant__cart-add">
+            <Icon name={preorder ? 'calendar-days' : 'shopping-bag'} size={18} />
+            {preorder ? 'Передзамовити' : 'В кошик'}
+          </span>
+          <span class="plant__cart-done">
+            <Icon name="check" size={18} />
+            {preorder ? 'Заброньовано' : 'У кошику'}
+          </span>
+        </button>
+      ) : (
+        <a class="plant__order" href="#order-form" data-order={plant.name}>
+          <Icon name="message-circle" size={18} />
+          Замовити
+        </a>
+      )}
     </div>
   </div>
 </article>
@@ -77,6 +137,9 @@ const photo = plant.photo;
     transition: box-shadow .25s, transform .25s;
   }
   .plant:hover { box-shadow: var(--shadow-raised); }
+  @media (prefers-reduced-motion: no-preference) {
+    .plant:hover { transform: translateY(-2px); }
+  }
 
   .plant[hidden] { display: none; }
 
@@ -212,6 +275,50 @@ const photo = plant.photo;
   }
   .plant__order:hover { background: #426431; }
 
+  /* Каталог: «В кошик» ↔ «✓ У кошику»; передзамовлення — біла з рамкою, «✓ Заброньовано» */
+  .plant__cart {
+    display: inline-grid;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--color-brand-strong);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color .2s, color .2s, box-shadow .2s;
+  }
+  .plant__cart > span {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  /* Обидва підписи займають місце — ширина кнопки не стрибає */
+  .plant__cart-done { visibility: hidden; }
+  .plant__cart:hover { background: #426431; }
+  .plant__cart--pre {
+    background: #fff;
+    color: var(--color-brand-strong);
+    box-shadow: inset 0 0 0 1.5px var(--color-brand-strong);
+  }
+  .plant__cart--pre:hover { background: var(--color-surface-100); }
+  .plant__cart.is-in {
+    background: #e6f0de;
+    color: #3f6130;
+    box-shadow: none;
+  }
+  .plant__cart.is-in .plant__cart-add { visibility: hidden; }
+  .plant__cart.is-in .plant__cart-done { visibility: visible; }
+  .plant__cart.is-in:hover { background: #dbe8d0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .plant__cart.is-pop .plant__cart-done { animation: cart-pop 0.35s ease-out; }
+  }
+  @keyframes cart-pop {
+    from { opacity: 0; transform: scale(0.85); }
+  }
+
   /* Телефон: по 2 картки в ряд — компактніша картка */
   @media (max-width: 599px) {
     /* бейдж — унизу фото, щоб довгий статус не впирався в сердечко */
@@ -244,5 +351,9 @@ const photo = plant.photo;
     .plant__foot .price__sum { font-size: 17px; line-height: 22px; }
     .plant__noprice { font-size: 13px; line-height: 22px; }
     .plant__order { justify-content: center; height: 40px; padding: 0 10px; font-size: 13px; gap: 6px; }
+    .plant__cart { height: 40px; padding: 0 10px; font-size: 13px; }
+    .plant__cart > span { gap: 6px; }
+    /* Каталог на телефоні — без опису (компактна картка, як у макеті) */
+    .plant--shop .plant__detail { display: none; }
   }
 </style>

@@ -22,6 +22,10 @@ interface Props {
   ogImage?: string;
   ogImageAlt?: string;
   jsonLd?: Record<string, unknown>;
+  /** Канонічна адреса (шлях без параметрів), якщо відрізняється від поточної. */
+  canonicalPath?: string;
+  /** Сторінка без вмісту (порожня категорія) — не індексувати. */
+  noindex?: boolean;
   /** Попереднє завантаження головного фото (LCP) — srcset і sizes, як у <Picture>. */
   preloadImage?: { srcset: string; sizes: string; type?: string };
 }
@@ -33,8 +37,10 @@ const {
   ogImageAlt = 'ЯРЕМІЯ — саджанці, квіти й товари для саду, Мужиловичі',
   jsonLd,
   preloadImage,
+  canonicalPath,
+  noindex = false,
 } = Astro.props;
-const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, SITE_URL).href;
 const ogUrl = new URL(ogImage, SITE_URL).href;
 ---
 
@@ -46,6 +52,7 @@ const ogUrl = new URL(ogImage, SITE_URL).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
 
     {preloadImage && (
       <link
@@ -85,6 +92,7 @@ const ogUrl = new URL(ogImage, SITE_URL).href;
     <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <style is:inline set:html={tokensToCss()}></style>
+    <slot name="head" />
     {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>

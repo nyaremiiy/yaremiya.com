@@ -10,6 +10,7 @@
     "db:generate": "pnpm --filter @yaremiya/shared db:generate",
     "db:migrate": "pnpm --filter @yaremiya/shared db:migrate",
     "db:seed": "pnpm --filter @yaremiya/shared db:seed",
+    "db:ensure-categories": "pnpm --filter @yaremiya/shared db:ensure-categories",
     "db:create-admin": "pnpm --filter @yaremiya/shared db:create-admin",
     "db:backup": "pnpm --filter @yaremiya/shared db:backup",
     "db:import-plants": "pnpm --filter @yaremiya/shared db:import-plants",

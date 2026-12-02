@@ -1,0 +1,39 @@
+---
+// Скелетон картки товару (макет «Каталог — завантаження»): сірі блоки з м'яким переливом.
+// Звичайне відкриття каталогу його НЕ показує — товари вже в HTML. Потрібен для підвантаження
+// з сервера («Показати ще», якщо колись перейдемо на нього) і фільтрації довше за 150 мс.
+// Без переливу при prefers-reduced-motion.
+---
+
+<div class="skel card" aria-hidden="true">
+  <div class="skel__media skel__shine"></div>
+  <div class="skel__body">
+    <span class="skel__line skel__shine" style="width:36%"></span>
+    <span class="skel__line skel__line--lg skel__shine" style="width:78%"></span>
+    <span class="skel__line skel__shine" style="width:64%"></span>
+    <div class="skel__foot">
+      <span class="skel__line skel__line--lg skel__shine" style="width:64px"></span>
+      <span class="skel__btn skel__shine"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .skel { display: flex; flex-direction: column; overflow: hidden; }
+  .skel__media { aspect-ratio: 1 / 1; }
+  .skel__body { display: flex; flex-direction: column; gap: 10px; padding: 20px 20px 22px; }
+  .skel__line { display: block; height: 10px; border-radius: 6px; }
+  .skel__line--lg { height: 16px; }
+  .skel__foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+  .skel__btn { width: 110px; height: 44px; border-radius: 12px; }
+  .skel__shine {
+    background: linear-gradient(90deg, #e9eee6 0%, #f4f6f2 40%, #e9eee6 80%) 0 0 / 300% 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .skel__shine { animation: skel-shine 1.4s ease-in-out infinite; }
+  }
+  @keyframes skel-shine {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+</style>

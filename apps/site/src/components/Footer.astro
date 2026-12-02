@@ -1,6 +1,15 @@
 ---
 import Icon, { type IconName } from './Icon.astro';
-import { business, endpoints, footerCatalogFilters, links, routes } from '../config/site';
+import { business, endpoints, footerCatalogFilters, homeAnchors, links, routes } from '../config/site';
+
+interface Props {
+  /** false — сторінка не головна: посилання на секції ведуть на головну (/#order…). */
+  home?: boolean;
+  /** Компактна версія на телефоні (каталог): без підписки й колонок посилань — лише бренд і контакти. */
+  compact?: boolean;
+}
+const { home = true, compact = false } = Astro.props;
+const a = (id: keyof typeof homeAnchors) => (home ? homeAnchors[id].slice(1) : homeAnchors[id]);
 
 const year = new Date().getFullYear();
 const { manager, owner } = business.phones;
@@ -19,14 +28,14 @@ const socials = (
 const columns = [
   {
     title: 'Каталог',
-    links: footerCatalogFilters.map((f) => ({ label: f.label, href: routes.catalogCategory(f.slug), filter: f.slug })),
+    links: footerCatalogFilters.map((f) => ({ label: f.label, href: routes.catalogCategory(f.slug) })),
   },
   {
     title: 'Покупцям',
     links: [
-      { label: 'Як замовити', href: '#order' },
+      { label: 'Як замовити', href: a('order') },
       { label: 'Доставка й оплата', href: routes.delivery },
-      { label: 'Сезонний календар', href: '#season' },
+      { label: 'Сезонний календар', href: a('season') },
       { label: 'Догляд за рослинами', href: routes.care },
       { label: 'Вподобані', href: routes.favorites },
       { label: 'Кошик', href: routes.cart },
@@ -35,17 +44,17 @@ const columns = [
   {
     title: 'Господарство',
     links: [
-      { label: 'Про нас', href: '#about' },
-      { label: 'Часті питання', href: '#faq' },
-      { label: 'Контакти', href: '#contacts' },
+      { label: 'Про нас', href: a('about') },
+      { label: 'Часті питання', href: a('faq') },
+      { label: 'Контакти', href: a('contacts') },
       { label: 'Як доїхати', href: links.route, external: true },
-      { label: 'Залишити заявку', href: '#order-form' },
+      { label: 'Залишити заявку', href: a('orderForm') },
     ],
   },
 ];
 ---
 
-<footer class="footer on-dark cv-auto">
+<footer class:list={['footer on-dark cv-auto', { 'footer--compact': compact }]}>
   <div class="container">
     <div class="subscribe">
       <div class="subscribe__text">
@@ -104,7 +113,7 @@ const columns = [
                     {l.label}<span class="visually-hidden"> (відкриється в новій вкладці)</span>
                   </a>
                 ) : (
-                  <a href={l.href} data-filter-link={'filter' in l ? l.filter : undefined}>{l.label}</a>
+                  <a href={l.href}>{l.label}</a>
                 )}
               </li>
             ))}
@@ -317,6 +326,17 @@ const columns = [
     .subscribe__side { flex-basis: 100%; }
     .cols { grid-template-columns: 1fr 1fr; padding-block: 44px; }
     .cols > :last-child { grid-column: 1 / -1; }
+  }
+  /* Компактний футер на телефоні (каталог): бренд, контакти, © — як у макеті */
+  @media (max-width: 640px) {
+    .footer--compact { padding-top: 40px; }
+    .footer--compact .subscribe,
+    .footer--compact nav.col,
+    .footer--compact .socials,
+    .footer--compact .col__title,
+    .footer--compact .bottom__links li:not(:last-child),
+    .footer--compact .bigword { display: none; }
+    .footer--compact .cols { grid-template-columns: 1fr; gap: 24px; padding-block: 0 32px; }
   }
   @media (max-width: 480px) {
     .subscribe__form { flex-direction: column; }

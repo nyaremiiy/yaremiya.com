@@ -39,6 +39,17 @@ import Fence from '@lucide/astro/icons/fence';
 import Flower from '@lucide/astro/icons/flower';
 import MessageCircleMore from '@lucide/astro/icons/message-circle-more';
 import CircleHelp from '@lucide/astro/icons/circle-question-mark';
+import Carrot from '@lucide/astro/icons/carrot';
+import Store from '@lucide/astro/icons/store';
+import SlidersHorizontal from '@lucide/astro/icons/sliders-horizontal';
+import Search from '@lucide/astro/icons/search';
+import Check from '@lucide/astro/icons/check';
+import ArrowUpDown from '@lucide/astro/icons/arrow-up-down';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Banknote from '@lucide/astro/icons/banknote';
+import CloudSun from '@lucide/astro/icons/cloud-sun';
+import SearchX from '@lucide/astro/icons/search-x';
 
 const lucide = {
   'map-pin': MapPin,
@@ -80,9 +91,20 @@ const lucide = {
   flower: Flower,
   'message-circle-more': MessageCircleMore,
   'circle-help': CircleHelp,
+  carrot: Carrot,
+  store: Store,
+  'sliders-horizontal': SlidersHorizontal,
+  search: Search,
+  check: Check,
+  'arrow-up-down': ArrowUpDown,
+  'chevron-right': ChevronRight,
+  'chevron-down': ChevronDown,
+  banknote: Banknote,
+  'cloud-sun': CloudSun,
+  'search-x': SearchX,
 };
 
-export type IconName = keyof typeof lucide | 'instagram' | 'facebook';
+export type IconName = keyof typeof lucide | 'instagram' | 'facebook' | 'pot';
 
 interface Props {
   name: IconName;
@@ -98,6 +120,7 @@ const Cmp = name in lucide ? lucide[name as keyof typeof lucide] : null;
   <Cmp size={size} stroke-width={1.75} class={className} aria-hidden="true" focusable="false" />
 ) : (
   // Instagram і Facebook прибрали з нових версій Lucide — це їхні оригінальні контури з Lucide 0.x.
+  // «pot» (горщик) — власна іконка в стилі Lucide (24×24, лінія 1.75), з макета каталогу.
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={size}
@@ -117,6 +140,14 @@ const Cmp = name in lucide ? lucide[name as keyof typeof lucide] : null;
         <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
         <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+      </>
+    )}
+    {name === 'pot' && (
+      <>
+        <path d="M4 5h16v4H4z" />
+        <path d="M5.5 9 7 20a1 1 0 0 0 1 .9h8a1 1 0 0 0 1-.9L18.5 9" />
+        <path d="M12 5V2.5" />
+        <path d="M12 3.5c1.2-1.2 2.8-1.4 4-1" />
       </>
     )}
     {name === 'facebook' && <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />}

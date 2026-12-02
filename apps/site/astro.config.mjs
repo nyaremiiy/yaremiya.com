@@ -49,6 +49,41 @@ function plantMedia() {
 }
 
 /**
+ * Сторінки з `<meta name="robots" content="noindex…">` (порожні категорії каталогу) —
+ * прибрати з sitemap. Працює після @astrojs/sitemap (тому стоїть після неї в integrations).
+ */
+function sitemapNoindex() {
+  return {
+    name: 'yaremiya-sitemap-noindex',
+    hooks: {
+      /** @param {{ dir: URL, pages: { pathname: string }[] }} options */
+      'astro:build:done': async ({ dir, pages }) => {
+        const root = fileURLToPath(dir);
+        const hidden = [];
+        for (const { pathname } of pages) {
+          const clean = pathname.replace(/\/$/, '');
+          const file = path.join(root, clean ? `${clean}.html` : 'index.html');
+          if (!existsSync(file)) continue;
+          if (/<meta name="robots" content="noindex/.test(await readFile(file, 'utf8'))) hidden.push(`/${clean}`);
+        }
+        if (!hidden.length) return;
+        for (const name of await readdir(root)) {
+          if (!/^sitemap-\d+\.xml$/.test(name)) continue;
+          const file = path.join(root, name);
+          let xml = await readFile(file, 'utf8');
+          for (const p of hidden) {
+            const loc = new URL(p, 'https://yaremiya.com').href.replace(/\/$/, p === '/' ? '/' : '');
+            xml = xml.replace(new RegExp(`<url><loc>${loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>.*?</url>`, 'g'), '');
+          }
+          await writeFile(file, xml);
+        }
+        console.log(`[sitemap] без noindex-сторінок: ${hidden.join(', ')}`);
+      },
+    },
+  };
+}
+
+/**
  * Стиснені копії текстових файлів (.br і .gz поруч з оригіналом) — після збирання.
  * Caddy (file_server precompressed) і nginx (gzip_static / brotli_static) віддають їх готовими:
  * Brotli без модулів на сервері й без витрат процесора на кожен запит.
@@ -89,8 +124,11 @@ export default defineConfig({
   site: 'https://yaremiya.com',
   output: 'static',
   trailingSlash: 'ignore',
-  integrations: [sitemap({ filter: (page) => !page.includes('/404') }), plantMedia(), precompress()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/404') }), sitemapNoindex(), plantMedia(), precompress()],
   build: {
+    // Сторінки — файлами (catalog/kvity.html), адреси — без слеша в кінці, як канонічні (/catalog/kvity).
+    // Caddy й nginx шукають {path}.html (try_files).
+    format: 'file',
     // Весь CSS (~9 КБ) — усередині сторінки: без окремих запитів, що блокують перше малювання.
     inlineStylesheets: 'always',
   },

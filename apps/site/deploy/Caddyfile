@@ -28,7 +28,8 @@ yaremiya.com {
 	header @static Cache-Control "public, max-age=604800"
 
 	# HTML — щоразу перевіряти (нова версія сайту видна одразу після оновлення).
-	@html path / *.html
+	# (сторінки без .html в адресі: /catalog, /catalog/kvity)
+	@html path / *.html /catalog /catalog/*
 	header @html Cache-Control "no-cache"
 
 	# --- Безпека ---
@@ -49,7 +50,8 @@ yaremiya.com {
 	# 	reverse_proxy 127.0.0.1:8787
 	# }
 
-	try_files {path} {path}/ {path}.html
+	# Сторінки — файлами: /catalog → catalog.html, /catalog/kvity → catalog/kvity.html
+	try_files {path} {path}.html {path}/
 	file_server {
 		precompressed br gzip
 	}

@@ -69,25 +69,101 @@ export const links = {
   route: map.route, // «Прокласти маршрут» і «Як доїхати»
 };
 
-// Адреси сторінок. Поки інших сторінок немає — ведуть на секції головної або '#'.
-// Коли з'явиться сторінка, достатньо змінити адресу тут (наприклад catalog: '/catalog').
+// Адреси сторінок. Сторінок, яких ще немає (рослина, кошик, вподобані…), — поки '#'.
 export const routes = {
   home: '/',
-  catalog: '#catalog',
-  // Каталог з увімкненим фільтром. Поки окремої сторінки магазину немає — секція на головній.
-  // Коли з'явиться сторінка: (slug) => `/catalog?category=${slug}` — фільтр там читає той самий `?category=`.
-  catalogCategory: (slug: string) => (slug === 'all' ? '/#catalog' : `/?category=${slug}#catalog`),
+  catalog: '/catalog',
+  /**
+   * Сторінка каталогу: група (`roslyny`, `dlia-sadu`) або категорія з бази (`kvity`, `nasinnia`…).
+   * Добірки з кількох категорій (`kushchi`, `rozsada`… — див. catalogAliases) — `/catalog?cat=a,b`.
+   */
+  catalogCategory: (slug: string) => {
+    if (slug === 'all') return '/catalog';
+    const alias = catalogAliases[slug];
+    return alias ? `/catalog?cat=${alias.join(',')}` : `/catalog/${slug}`;
+  },
   plant: (_slug: string) => '#',
   favorites: '#',
+  // Сторінка кошика — наступним завданням; поки іконка кошика веде сюди.
   cart: '#',
   care: '#',
-  delivery: '#order',
+  delivery: '/#order',
   privacy: '#',
   terms: '#',
 };
 
+/** Секції головної — з інших сторінок посилання ведуть на головну. */
+export const homeAnchors = {
+  about: '/#about',
+  season: '/#season',
+  order: '/#order',
+  orderForm: '/#order-form',
+  faq: '/#faq',
+  contacts: '/#contacts',
+};
+
 /*
- * Фільтри каталогу за адресою `?category=<slug>`.
+ * Каталог (/catalog): групи й категорії. Порядок тут = порядок плиток і фільтрів.
+ * slug — категорія з бази (CRM); назва береться з бази, `short` — коротший підпис плитки на телефоні.
+ * icon — назва іконки з components/Icon.astro (Lucide, лінія 1.75; `pot` — власна «горщик»).
+ * Нова категорія в CRM — допишіть її в потрібну групу (інакше вона лише в «Усі товари» й
+ * окремим пунктом під групами; збирання попередить).
+ */
+export interface CatalogCategoryDef {
+  slug: string;
+  short: string;
+  icon: string;
+}
+export interface CatalogGroup {
+  slug: string; // адреса /catalog/<slug>
+  label: string; // підпис групи
+  h1: string;
+  /** true — рослини (для них є фільтр «Умови»; без фото — «Фото — навесні», ціна «від»). */
+  plants: boolean;
+  categories: CatalogCategoryDef[];
+}
+
+export const catalogGroups: CatalogGroup[] = [
+  {
+    slug: 'roslyny',
+    label: 'Рослини',
+    h1: 'Рослини',
+    plants: true,
+    categories: [
+      { slug: 'kvity', short: 'Квіти', icon: 'flower-2' },
+      { slug: 'dekoratyvni-kushchi', short: 'Кущі', icon: 'shrub' },
+      { slug: 'sadzhantsi', short: 'Саджанці', icon: 'tree-deciduous' },
+      { slug: 'rozsada-kvitiv', short: 'Розсада квітів', icon: 'sprout' },
+      { slug: 'rozsada-ovochiv', short: 'Розсада овочів', icon: 'carrot' },
+    ],
+  },
+  {
+    slug: 'dlia-sadu',
+    label: 'Для саду',
+    h1: 'Усе для саду',
+    plants: false,
+    categories: [
+      { slug: 'nasinnia', short: 'Насіння', icon: 'bean' },
+      { slug: 'dobryva', short: 'Добрива', icon: 'flask-conical' },
+      { slug: 'horshchyky', short: 'Горщики', icon: 'pot' },
+      { slug: 'sitky', short: 'Сітки й опори', icon: 'fence' },
+      { slug: 'instrumenty', short: 'Інструменти', icon: 'shovel' },
+    ],
+  },
+];
+
+/** Добірки з кількох категорій без окремої сторінки (посилання футера, підказки «Зараз»). */
+export const catalogAliases: Record<string, string[]> = {
+  kushchi: ['dekoratyvni-kushchi', 'sadzhantsi'],
+  rozsada: ['rozsada-kvitiv', 'rozsada-ovochiv'],
+  'instrumenty-sitky': ['instrumenty', 'sitky'],
+};
+
+/** Каталог: скільки карток показати одразу й скільки додає «Показати ще» (комп'ютер / телефон). */
+export const catalogPageSize = { desktop: 12, phone: 8 };
+
+/*
+ * Фільтри «Популярне зараз» на головній і старі адреси `/?category=<slug>` (до 2026-12-02).
  * Правило відбору (`match`):
  *   - name: частина назви (без урахування регістру) — «лаванд» знайде «Лаванда вузьколиста»;
  *   - category: категорія з бази (точний збіг або підкатегорія: «rozsada» → «rozsada-kvitiv»);
@@ -102,18 +178,17 @@ export interface CatalogFilterRule {
 }
 
 /*
- * Групи товарів — фільтри в «Популярне зараз» (згодом — основа меню магазину).
- * categories — slug-и категорій з бази (CRM). З'явилась нова категорія — допишіть її в потрібну групу.
- * Категорія, якої немає в жодній групі, видна лише в «Усі» (під час збирання буде попередження).
+ * Групи товарів — фільтри в «Популярне зараз» на головній.
+ * categories — slug-и категорій з бази (CRM).
  */
 export const productGroups: { slug: string; label: string; categories: string[] }[] = [
   { slug: 'kvity', label: 'Квіти', categories: ['kvity'] },
-  { slug: 'kushchi', label: 'Кущі', categories: ['dekoratyvni-kushchi', 'sadzhantsi'] },
-  { slug: 'rozsada', label: 'Розсада', categories: ['rozsada-kvitiv', 'rozsada-ovochiv'] },
+  { slug: 'kushchi', label: 'Кущі', categories: catalogAliases.kushchi },
+  { slug: 'rozsada', label: 'Розсада', categories: catalogAliases.rozsada },
   {
     slug: 'dlia-sadu',
     label: 'Для саду',
-    categories: ['nasinnia', 'dobryva', 'horshchyky', 'sitky', 'instrumenty'],
+    categories: catalogGroups[1].categories.map((c) => c.slug),
   },
 ];
 
@@ -125,14 +200,15 @@ export interface CatalogFilter {
   match?: CatalogFilterRule;
 }
 
-// Колонка «Каталог» у футері (і всі фільтри, які розуміє адреса ?category=).
+// Колонка «Каталог» у футері — посилання на сторінки каталогу (routes.catalogCategory).
+// Ці ж slug-и розуміє стара адреса головної `/?category=<slug>`.
 export const footerCatalogFilters: CatalogFilter[] = [
   { slug: 'roslyny', label: 'Рослини', match: { kind: 'plant' } },
   { slug: 'rozsada', label: 'Розсада' },
   { slug: 'nasinnia', label: 'Насіння' },
   { slug: 'dobryva', label: 'Добрива' },
   { slug: 'horshchyky', label: 'Горщики' },
-  { slug: 'instrumenty', label: 'Інструменти й сітки' },
+  { slug: 'instrumenty-sitky', label: 'Інструменти й сітки', match: { categories: catalogAliases['instrumenty-sitky'] } },
   { slug: 'all', label: 'Усі товари' },
 ];
 

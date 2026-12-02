@@ -3,7 +3,8 @@
 // в репозиторій: apps/site/public/og/home.jpg. Сервер нічого не генерує.
 //
 // Перегенерувати, коли зміниться заголовок або фото:
-//   node apps/site/scripts/og-image.mjs
+//   node apps/site/scripts/og-image.mjs           → public/og/home.jpg (головна)
+//   node apps/site/scripts/og-image.mjs catalog   → public/og/catalog.jpg (каталог)
 // Потрібен Google Chrome (шлях — змінна CHROME_PATH або стандартний для macOS).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, readdirSync, mkdirSync } from 'node:fs';
@@ -17,8 +18,13 @@ const site = resolve(here, '..');
 const require = createRequire(join(site, 'package.json'));
 const sharp = require('sharp');
 
-const TITLE = ['Саджанці, квіти', 'й товари для саду'];
-const SUBTITLE = 'Сімейне господарство · Мужиловичі, Львівщина';
+const VARIANTS = {
+  home: { title: ['Саджанці, квіти', 'й товари для саду'], subtitle: 'Сімейне господарство · Мужиловичі, Львівщина' },
+  catalog: { title: ['Рослини й усе', 'для саду'], subtitle: 'Каталог · сімейне господарство на Львівщині' },
+};
+const variant = process.argv[2] ?? 'home';
+if (!VARIANTS[variant]) throw new Error(`Невідомий варіант «${variant}». Є: ${Object.keys(VARIANTS).join(', ')}`);
+const { title: TITLE, subtitle: SUBTITLE } = VARIANTS[variant];
 
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const fontsDir = dirname(require.resolve('@fontsource/montserrat/package.json')) + '/files';
@@ -67,8 +73,8 @@ try {
   if (!readdirSync(tmp).includes('og.png')) throw new Error('Chrome не створив знімок');
   const outDir = join(site, 'public/og');
   mkdirSync(outDir, { recursive: true });
-  await sharp(png).resize(1200, 630).jpeg({ quality: 82, mozjpeg: true }).toFile(join(outDir, 'home.jpg'));
-  console.log('Готово: apps/site/public/og/home.jpg');
+  await sharp(png).resize(1200, 630).jpeg({ quality: 82, mozjpeg: true }).toFile(join(outDir, `${variant}.jpg`));
+  console.log(`Готово: apps/site/public/og/${variant}.jpg`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

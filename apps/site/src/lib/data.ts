@@ -2,7 +2,7 @@
 // Рослини беруться з бази (PostgreSQL) через @yaremiya/shared під час збирання сайту:
 // лише ті, що «Показувати на сайті» й не в архіві. Змінюються в CRM (розділ «Рослини»).
 // apps/site/data/plants.json — лише резерв для `pnpm db:import-plants`, сайт його не читає.
-import { getSiteCatalog, type SitePlant } from '@yaremiya/shared/plants';
+import { getSiteCatalog, type SiteCategory, type SitePlant } from '@yaremiya/shared/plants';
 import { closeDb } from '@yaremiya/shared/db';
 import seasonData from '../../data/season.json';
 
@@ -10,9 +10,14 @@ export type StatusId = SitePlant['status'];
 export type Plant = SitePlant;
 
 export interface Status {
+  /** Бейдж на картці. */
   text: string;
+  /** Коротко — у фільтрі «Наявність». */
+  short: string;
   bg: string;
   fg: string;
+  /** Крапка у фільтрі «Наявність». */
+  dot: string;
 }
 
 export interface SeasonRow {
@@ -37,16 +42,19 @@ async function loadCatalog() {
 
 const catalog = await loadCatalog();
 
+// «Мало» → «Закінчується» з 2026-12-02 (див. docs/decisions.md).
 export const statuses: Record<StatusId, Status> = {
-  in_stock: { text: 'В наявності', bg: '#E6F0DE', fg: '#3F6130' },
-  low: { text: 'Мало', bg: '#F7EBD6', fg: '#7A4F0E' },
-  preorder: { text: 'Передзамовлення на весну', bg: '#ECEFEA', fg: '#3E4C3B' },
+  in_stock: { text: 'В наявності', short: 'В наявності', bg: '#E6F0DE', fg: '#3F6130', dot: '#4D7339' },
+  low: { text: 'Закінчується', short: 'Закінчується', bg: '#F7EBD6', fg: '#7A4F0E', dot: '#B7791F' },
+  preorder: { text: 'Передзамовлення на весну', short: 'Передзамовлення', bg: '#ECEFEA', fg: '#3E4C3B', dot: '#9AA596' },
 };
 
 export const plants: Plant[] = catalog.plants;
+/** Усі категорії з бази (зокрема порожні), у порядку `sort`. */
+export const categories: SiteCategory[] = catalog.categories;
 
 /**
- * Порядок для «Популярне зараз»: спершу «В наявності», потім «Мало», потім передзамовлення;
+ * Порядок для «Популярне зараз»: спершу «В наявності», потім «Закінчується», потім передзамовлення;
  * усередині — як у базі (поле sort з CRM, потім свіжіше оновлені).
  */
 const rank: Record<StatusId, number> = { in_stock: 0, low: 1, preorder: 2 };

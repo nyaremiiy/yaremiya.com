@@ -1,0 +1,58 @@
+---
+// Уся сторінка каталогу для однієї області (усі / група / категорія): <head>, шапка, каталог, футер.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../Header.astro';
+import Footer from '../Footer.astro';
+import ShopPage from './ShopPage.astro';
+import FilterSheet from './FilterSheet.astro';
+import { shopItems, type Scope } from '../../lib/catalog';
+import { shopJsonLd } from '../../lib/seo';
+
+interface Props {
+  scope: Scope;
+}
+const { scope } = Astro.props;
+const products = shopItems.filter((p) => scope.kind === 'all' || scope.categories.includes(p.categorySlug));
+const jsonLd = shopJsonLd({
+  path: scope.path,
+  title: scope.title,
+  description: scope.description,
+  crumbs: scope.crumbs,
+  products,
+});
+// Головне фото (LCP) — фото першої картки, якщо воно є: preload з тими самими srcset/sizes.
+const first = products[0]?.photo;
+const preloadImage = first
+  ? { srcset: `${first.src400} 400w, ${first.src800} 800w`, sizes: '(max-width: 599px) 50vw, 320px', type: 'image/webp' }
+  : undefined;
+---
+
+<BaseLayout
+  title={scope.title}
+  description={scope.description}
+  canonicalPath={scope.path}
+  noindex={scope.count === 0}
+  ogImage="/og/catalog.jpg"
+  ogImageAlt="ЯРЕМІЯ — рослини й усе для саду: каталог сімейного господарства"
+  jsonLd={jsonLd}
+  preloadImage={preloadImage}
+>
+  <!-- Без JavaScript «Показати ще» не працює — тоді показуємо всі товари одразу -->
+  <noscript slot="head"><style is:inline>.shop__grid > [data-page-hidden][hidden] { display: flex !important; }</style></noscript>
+  <Header variant="light" current="catalog" />
+  <ShopPage scope={scope} />
+  <Footer home={false} compact />
+  <FilterSheet scope={scope} />
+</BaseLayout>
+
+<script>
+  import { initFavorites } from '../../scripts/favorites';
+  import { initShop } from '../../scripts/shop';
+  import { initForms } from '../../scripts/forms';
+  import { initMotion } from '../../scripts/motion';
+  initFavorites();
+  initShop();
+  initForms();
+  if (document.readyState === 'complete') initMotion();
+  else addEventListener('load', () => initMotion(), { once: true });
+</script>
