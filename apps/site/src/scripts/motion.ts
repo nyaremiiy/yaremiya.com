@@ -7,7 +7,7 @@
 /** Групи для «каскаду»: кожен наступний елемент — із затримкою step мс. */
 const groups: { selector: string; step: number }[] = [
   { selector: '.catalog__intro, .about__text > :not(.facts), .season__intro, .order__head, .faq__intro, .contacts__intro', step: 0 },
-  { selector: '.catalog__grid > .plant', step: 60 },
+  { selector: '.catalog__grid > .plant, .shop__grid > .plant', step: 60 },
   { selector: '.facts > .fact', step: 60 },
   { selector: '.now__list > li', step: 60 },
   { selector: '.faq__list > .faq-item', step: 60 },

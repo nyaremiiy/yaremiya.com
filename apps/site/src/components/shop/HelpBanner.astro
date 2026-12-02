@@ -1,0 +1,67 @@
+---
+// Банер «Не знайшли, що шукали?» під каталогом: Viber · WhatsApp · Подзвонити (номер менеджера).
+// Telegram не показуємо, доки links.telegram порожній.
+import Icon from '../Icon.astro';
+import Decor from '../Decor.astro';
+import { business, links } from '../../config/site';
+
+const { manager } = business.phones;
+---
+
+<section class="helpb on-dark" aria-labelledby="helpb-title">
+  <Decor src="/decor/rings.svg" height={300} opacity={0.12} top={-60} right={180} hideOnPhone />
+  <Decor src="/decor/half.svg" height={200} opacity={0.12} bottom={-110} right={-40} />
+  <div class="helpb__text">
+    <h2 id="helpb-title" class="helpb__title">Не знайшли, що шукали?</h2>
+    <p>
+      Напишіть менеджеру — підкажемо, що підійде для вашого саду, або привеземо потрібний товар під замовлення.
+    </p>
+  </div>
+  <div class="helpb__btns">
+    <a class="btn btn--leaf helpb__btn" href={links.viber}><Icon name="message-circle" size={18} /> Viber</a>
+    {links.telegram && (
+      <a class="btn btn--glass helpb__btn" href={links.telegram}><Icon name="send" size={18} /> Telegram</a>
+    )}
+    <a class="btn btn--glass helpb__btn" href={links.whatsapp} target="_blank" rel="noopener">
+      <Icon name="message-circle-more" size={18} /> WhatsApp<span class="visually-hidden"> (відкриється в новій вкладці)</span>
+    </a>
+    <a class="btn btn--glass helpb__btn helpb__btn--call" href={`tel:${manager.tel}`} aria-label={`Подзвонити: ${manager.display}`}>
+      <Icon name="phone" size={18} /> Подзвонити
+    </a>
+  </div>
+</section>
+
+<style>
+  .helpb {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px 40px;
+    flex-wrap: wrap;
+    padding: 40px 48px;
+    border-radius: 24px;
+    background: var(--color-forest);
+    color: var(--color-ink-on-dark);
+  }
+  .helpb > :not(img) { position: relative; z-index: 1; }
+  .helpb__text { max-width: 560px; }
+  .helpb__title {
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+    color: var(--color-ink-on-forest);
+    margin-bottom: 8px;
+  }
+  .helpb__btns { display: flex; gap: 10px; flex-wrap: nowrap; }
+  .helpb__btn { height: 50px; padding: 0 22px; font-size: 15px; gap: 8px; }
+
+  @media (max-width: 640px) {
+    .helpb { padding: 28px 20px; }
+    .helpb__title { font-size: 22px; line-height: 28px; }
+    .helpb__btns { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .helpb__btn { padding: 0 12px; }
+    .helpb__btn--call { grid-column: 1 / -1; }
+  }
+</style>

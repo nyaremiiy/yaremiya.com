@@ -1,8 +1,8 @@
-// «Вподобані» й кошик зберігаються в браузері відвідувача (localStorage).
-// Ці самі функції знадобляться на майбутніх сторінках «Вподобані» й «Кошик».
+// «Вподобані» зберігаються в браузері відвідувача (localStorage).
+// Ці самі функції знадобляться на майбутній сторінці «Вподобані». Кошик — scripts/cart.ts.
+import { initCartCount } from './cart';
 
 const FAV_KEY = 'yaremiya:favorites';
-const CART_KEY = 'yaremiya:cart';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -22,7 +22,6 @@ function write(key: string, value: unknown) {
 }
 
 export const getFavorites = (): string[] => read<string[]>(FAV_KEY, []);
-export const getCart = (): { slug: string; qty: number }[] => read(CART_KEY, []);
 
 function setCount(selector: string, count: number) {
   document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
@@ -70,5 +69,5 @@ export function initFavorites() {
   });
 
   sync();
-  setCount('[data-cart-count]', getCart().reduce((n, i) => n + (i.qty || 0), 0));
+  initCartCount();
 }

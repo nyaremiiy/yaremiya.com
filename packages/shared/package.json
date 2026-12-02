@@ -10,7 +10,8 @@
     "./plants": "./src/plants.ts",
     "./media": "./src/media.ts",
     "./slug": "./src/slug.ts",
-    "./plant-format": "./src/plant-format.ts"
+    "./plant-format": "./src/plant-format.ts",
+    "./categories": "./src/categories.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
@@ -19,7 +20,8 @@
     "db:create-admin": "tsx scripts/create-admin.ts",
     "db:backup": "tsx scripts/backup.ts",
     "typecheck": "tsc --noEmit",
-    "db:import-plants": "tsx scripts/import-plants.ts"
+    "db:import-plants": "tsx scripts/import-plants.ts",
+    "db:ensure-categories": "tsx scripts/ensure-categories.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

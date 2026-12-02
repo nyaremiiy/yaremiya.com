@@ -14,6 +14,7 @@ import { hashPassword } from "../src/users";
 import path from "node:path";
 import { isProduction, repoRoot, requireEnv, errorText } from "./env";
 import { createPlantIfMissing, type PlantInput } from "./plant-data";
+import { ensureCategories } from "../src/categories";
 
 if (isProduction) {
   console.error("✗ db:seed заборонено на основному сервері (APP_ENV=production).");
@@ -106,6 +107,37 @@ const DEMO_PLANTS: PlantInput[] = [
   },
 ];
 
+/**
+ * Демо-товари для саду (як у макеті «Каталог — комп'ютер»): без фото, по 2–4 в кожній категорії.
+ * `sort` — щоб у «Спершу популярні» товари стояли впереміш із рослинами, як у макеті.
+ */
+const year = range(0, 11);
+const good = (
+  slug: string, name: string, categorySlug: string, shortDescription: string, price: number, sort: number,
+  status: PlantInput["status"] = "in_stock",
+): PlantInput => ({
+  slug, name, categorySlug, shortDescription, status, isVisible: true, seasonMonths: year,
+  sizes: [{ pot: "1 шт", price, stock: status === "low" ? 3 : 20 }], sort,
+});
+
+const DEMO_GOODS: PlantInput[] = [
+  good("nasinnia-tomatu-cherri", "Насіння томату черрі", "nasinnia", "Пакет 0,1 г · для теплиці й відкритого ґрунту", 25, 6),
+  good("nasinnia-ohirka-dlia-teplytsi", "Насіння огірка для теплиці", "nasinnia", "Пакет 10 шт · самозапильний гібрид", 35, 14),
+  good("nasinnia-petunii-sumish", "Насіння петунії, суміш", "nasinnia", "Пакет 10 драже · яскраві кольори", 30, 18),
+  good("dobryvo-dlia-khvoinykh-i-samshytu", "Добриво для хвойних і самшиту", "dobryva", "Гранули 1 кг · на сезон для 10–15 кущів", 180, 3),
+  good("kompleksne-dobryvo-dlia-kvitiv", "Комплексне добриво для квітів", "dobryva", "Рідке, 1 л · для клумб і вазонів", 140, 15),
+  good("kora-sosnova-mulcha", "Кора соснова — мульча", "dobryva", "Мішок 60 л · фракція 2–4 см", 190, 16, "low"),
+  good("hrunt-dlia-rozsady", "Ґрунт для розсади", "dobryva", "Мішок 20 л · легкий, з перлітом", 120, 21),
+  good("horshchyk-keramichnyi-z-piddonom", "Горщик керамічний з піддоном", "horshchyky", "Теракота, 3 л і 5 л · для лаванди й самшиту", 220, 8, "low"),
+  good("kashpo-pidvisne", "Кашпо підвісне", "horshchyky", "Пластик, 4 л · з гачком, для петуній", 160, 19),
+  good("horshchyky-dlia-rozsady", "Горщики для розсади", "horshchyky", "Набір 20 шт · торф'яні, 8 см", 90, 22),
+  good("sitka-shpalerna-dlia-ohirkiv", "Сітка шпалерна для огірків", "sitky", "2 × 10 м · міцна, на кілька сезонів", 230, 10),
+  good("opora-dlia-kvitiv-kiltse", "Опора для квітів — кільце", "sitky", "Висота 60 см · для півоній і хризантем", 95, 20),
+  good("sekator-sadovyi", "Секатор садовий", "instrumenty", "Сталеві леза · для гілок до 2 см", 350, 17),
+  good("sovok-sadovyi", "Совок садовий", "instrumenty", "Нержавіюча сталь · дерев'яна ручка", 150, 23),
+  good("rukavychky-sadovi", "Рукавички садові", "instrumenty", "З латексним покриттям · розмір M і L", 60, 24, "preorder"),
+];
+
 const db = getDb();
 try {
   for (const u of DEMO) {
@@ -129,8 +161,11 @@ try {
   }
   console.log("Паролі показано лише зараз — збережіть, якщо потрібні.");
 
-  // Демо-рослини (як на еталонах CRM). Фото — тестові з сайту.
-  for (const plant of DEMO_PLANTS) {
+  // Товарні категорії магазину (лише відсутні; нічого не перейменовує).
+  for (const slug of await ensureCategories()) console.log(`✓ категорія ${slug}`);
+
+  // Демо-рослини (як на еталонах CRM). Фото — тестові з сайту. Потім — товари для саду без фото.
+  for (const plant of [...DEMO_PLANTS, ...DEMO_GOODS]) {
     const ok = await createPlantIfMissing(plant, "seed");
     console.log(`${ok ? "✓" : "·"} рослина «${plant.name}»${ok ? "" : " — уже є"}`);
   }

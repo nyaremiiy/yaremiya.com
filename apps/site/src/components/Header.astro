@@ -1,24 +1,43 @@
 ---
 import Icon from './Icon.astro';
-import { business, routes } from '../config/site';
+import { business, homeAnchors, routes } from '../config/site';
+
+interface Props {
+  /** 'dark' — поверх фото головного екрана; 'light' — інші сторінки (каталог): світла, з лінією знизу. */
+  variant?: 'dark' | 'light';
+  /** Поточний розділ меню (aria-current). */
+  current?: 'catalog';
+}
+const { variant = 'dark', current } = Astro.props;
+const light = variant === 'light';
+// На головній — якорі секцій; з інших сторінок — посилання на секції головної.
+const a = (id: keyof typeof homeAnchors) => (light ? homeAnchors[id] : `#${id}`);
 
 const nav = [
-  { label: 'Каталог', href: routes.catalog },
-  { label: 'Про нас', href: '#about' },
-  { label: 'Сезонний календар', href: '#season' },
-  { label: 'Як замовити', href: '#order' },
-  { label: 'Контакти', href: '#contacts' },
+  { label: 'Каталог', href: routes.catalog, id: 'catalog' },
+  { label: 'Про нас', href: a('about') },
+  { label: 'Сезонний календар', href: a('season') },
+  { label: 'Як замовити', href: a('order') },
+  { label: 'Контакти', href: a('contacts') },
 ];
 ---
 
-<header class="header on-dark">
+<header class:list={['header', light ? 'header--light' : 'on-dark']}>
   <a class="header__logo" href={routes.home} aria-label="ЯРЕМІЯ — простір рослин, на головну">
-    <img src="/logo/yaremiia-logo-web-on-dark.svg" alt="ЯРЕМІЯ — простір рослин" height="46" width="212" />
+    {light ? (
+      <img src="/logo/yaremiia-logo-web.svg" alt="ЯРЕМІЯ — простір рослин" height="46" width="212" />
+    ) : (
+      <img src="/logo/yaremiia-logo-web-on-dark.svg" alt="ЯРЕМІЯ — простір рослин" height="46" width="212" />
+    )}
   </a>
 
   <nav class="header__nav" aria-label="Головне меню">
     <ul id="main-menu" class="header__menu">
-      {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      {nav.map((item) => (
+        <li>
+          <a href={item.href} aria-current={item.id && item.id === current ? 'page' : undefined}>{item.label}</a>
+        </li>
+      ))}
     </ul>
   </nav>
 
@@ -188,14 +207,60 @@ const nav = [
     .header__menu a:hover { background: rgba(240, 243, 238, 0.08); }
   }
 
+  /* ───── Світла шапка (каталог та інші сторінки) ───── */
+  .header--light {
+    position: relative;
+    max-width: none;
+    padding: 18px max(var(--gutter), calc((100% - var(--container)) / 2));
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-surface-100);
+  }
+  .header--light .header__logo img { height: 42px; }
+  .header--light .header__menu a { color: var(--color-ink); }
+  .header--light .header__menu a:hover { border-color: var(--color-brand-strong); }
+  .header--light .header__menu a[aria-current='page'] {
+    color: var(--color-brand-strong);
+    font-weight: 700;
+    border-color: var(--color-brand-strong);
+  }
+  .header--light .round-btn {
+    background: #fff;
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .header--light .round-btn:hover { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); background: #fff; }
+  .header--light .badge { background: var(--color-brand-strong); color: #fff; }
+  .header--light .phone-btn { background: var(--color-brand-strong); color: #fff; }
+  .header--light .phone-btn:hover { background: #426431; }
+  .header--light .burger,
+  .header--light .burger:hover {
+    background: var(--color-forest);
+    color: var(--color-ink-on-forest);
+    box-shadow: none;
+  }
+  @media (max-width: 1180px) {
+    .header--light { padding-block: 16px; }
+  }
+  @media (max-width: 859px) {
+    .header--light { padding: 14px var(--gutter); }
+    .header--light .header__logo img { height: 36px; }
+    .header--light .header__nav { top: calc(100% + 8px); z-index: 20; }
+    .header--light .header__menu a { color: var(--color-ink-on-forest); }
+    .header--light .header__menu a[aria-current='page'] { color: var(--color-leaf); }
+  }
+
   @media (max-width: 420px) {
     .header { padding: 20px 16px 0; gap: 8px; }
+    .header--light { padding: 12px 16px; }
     .header__logo img { height: 32px; }
     .round-btn, .phone-btn { width: 44px; height: 44px; }
     .header__actions { gap: 6px; }
   }
   @media (max-width: 374px) {
     .header__logo img { height: 28px; }
+    .header--light .header__logo img { height: 30px; }
   }
 </style>
 

@@ -1,4 +1,4 @@
-// Розмітка для Google та ШІ-пошуку (JSON-LD, schema.org) — для головної.
+// Розмітка для Google та ШІ-пошуку (JSON-LD, schema.org) — для головної й каталогу.
 // Перевірка: https://search.google.com/test/rich-results та https://validator.schema.org/
 import { SITE_URL, business, geo, links, map } from '../config/site';
 import type { Plant, StatusId } from './data';
@@ -138,4 +138,69 @@ export function homeJsonLd({ description, image, products, faq }: Options) {
     '@context': 'https://schema.org',
     '@graph': [store, organization, website, itemList, faqPage].filter(Boolean),
   };
+}
+
+/* ───── Каталог (/catalog/...) ───── */
+
+interface ShopOptions {
+  path: string; // канонічний шлях сторінки
+  title: string;
+  description: string;
+  crumbs: { name: string; href: string }[];
+  /** Товари цієї сторінки (у порядку показу). У список потрапляють лише ті, що мають ціну. */
+  products: Plant[];
+}
+
+export function shopJsonLd({ path, title, description, crumbs, products }: ShopOptions) {
+  const url = abs(path);
+  const priced = products.filter((p) => p.priceFrom != null);
+  const breadcrumb = {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: abs(c.href),
+    })),
+  };
+  const itemList = priced.length
+    ? {
+        '@type': 'ItemList',
+        '@id': `${url}#items`,
+        numberOfItems: priced.length,
+        itemListElement: priced.map((p, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'Product',
+            name: p.name,
+            ...(p.shortDescription ? { description: p.shortDescription } : {}),
+            ...(p.photo ? { image: abs(p.photo.src800) } : {}),
+            category: p.categoryName,
+            brand: { '@id': id('organization') },
+            offers: {
+              '@type': 'AggregateOffer',
+              lowPrice: p.priceFrom,
+              priceCurrency: 'UAH',
+              availability: availability[p.status],
+              seller: { '@id': id('business') },
+            },
+          },
+        })),
+      }
+    : null;
+  const page = {
+    '@type': 'CollectionPage',
+    '@id': `${url}#page`,
+    url,
+    name: title,
+    description,
+    inLanguage: 'uk',
+    isPartOf: { '@id': id('website') },
+    publisher: { '@id': id('organization') },
+    breadcrumb: { '@id': `${url}#breadcrumb` },
+    ...(itemList ? { mainEntity: { '@id': `${url}#items` } } : {}),
+  };
+  return { '@context': 'https://schema.org', '@graph': [page, breadcrumb, itemList].filter(Boolean) };
 }

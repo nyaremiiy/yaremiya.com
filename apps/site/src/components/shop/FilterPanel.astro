@@ -1,0 +1,270 @@
+---
+// Ліва колонка каталогу на комп'ютері: дерево категорій, наявність, ціна, умови, «Допоможемо обрати».
+// Справжні <input type="checkbox"> у <label>; стан і лічильники оновлює scripts/shop.ts.
+import Icon from '../Icon.astro';
+import { statuses, type StatusId } from '../../lib/data';
+import { otherCategories, shopGroups, type Scope } from '../../lib/catalog';
+import { links } from '../../config/site';
+import { CONDITION_LABELS } from '@yaremiya/shared/plant-format';
+
+interface Props {
+  scope: Scope;
+}
+const { scope } = Astro.props;
+const checked = new Set(scope.categories);
+const statusIds = Object.keys(statuses) as StatusId[];
+const conds = Object.entries(CONDITION_LABELS) as [string, string][];
+---
+
+<aside class="fpanel" aria-labelledby="fpanel-title" data-fpanel>
+  <div class="fpanel__head">
+    <h2 id="fpanel-title" class="fpanel__title"><Icon name="sliders-horizontal" size={20} /> Фільтри</h2>
+    <button class="fpanel__reset" type="button" data-reset hidden>Скинути все</button>
+  </div>
+
+  <fieldset class="fblock">
+    <legend class="fblock__title"><Icon name="layout-grid" size={16} /> Категорія</legend>
+    {shopGroups.map((g) => {
+      const all = g.categories.length > 0 && g.categories.every((c) => checked.has(c.slug));
+      return (
+        <div class="ftree">
+          <label class="fcheck fcheck--group">
+            <input type="checkbox" data-group-check={g.slug} checked={all} />
+            <span class="fcheck__label">{g.label}</span>
+            <span class="fcheck__count" data-count-group={g.slug}>{g.count}</span>
+          </label>
+          <ul class="ftree__list">
+            {g.categories.map((c) => (
+              <li>
+                <label class="fcheck">
+                  <input type="checkbox" value={c.slug} data-cat-check checked={checked.has(c.slug)} />
+                  <span class="fcheck__label">{c.name}</span>
+                  <span class="fcheck__count" data-count-cat={c.slug}>{c.count}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    })}
+    {otherCategories.length > 0 && (
+      <div class="ftree">
+        <p class="fcheck fcheck--group fcheck--plain">Інше</p>
+        <ul class="ftree__list">
+          {otherCategories.map((c) => (
+            <li>
+              <label class="fcheck">
+                <input type="checkbox" value={c.slug} data-cat-check checked={checked.has(c.slug)} />
+                <span class="fcheck__label">{c.name}</span>
+                <span class="fcheck__count" data-count-cat={c.slug}>{c.count}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </fieldset>
+
+  <fieldset class="fblock">
+    <legend class="fblock__title"><Icon name="package" size={16} /> Наявність</legend>
+    {statusIds.map((id) => (
+      <label class="fcheck">
+        <input type="checkbox" value={id} data-status-check />
+        <span class="fcheck__dot" style={`background:${statuses[id].dot}`} aria-hidden="true"></span>
+        <span class="fcheck__label">{statuses[id].short}</span>
+      </label>
+    ))}
+  </fieldset>
+
+  <div class="fblock" role="group" aria-labelledby="fprice-title">
+    <p class="fblock__title" id="fprice-title"><Icon name="banknote" size={16} /> Ціна</p>
+    <div class="frange">
+      <div class="frange__row">
+        <label for="fprice">Ціна</label>
+        <output for="fprice" data-price-out>Будь-яка</output>
+      </div>
+      <input id="fprice" type="range" min="50" max="1000" step="10" value="1000" data-price-range aria-valuetext="Будь-яка" />
+      <div class="frange__scale" aria-hidden="true"><span>50 грн</span><span>1000+ грн</span></div>
+    </div>
+  </div>
+
+  <fieldset class="fblock" data-cond-block>
+    <legend class="fblock__title"><Icon name="cloud-sun" size={16} /> Умови · для рослин</legend>
+    {conds.map(([key, label]) => (
+      <label class="fcheck">
+        <input type="checkbox" value={key} data-cond-check />
+        <span class="fcheck__label">{label}</span>
+      </label>
+    ))}
+  </fieldset>
+
+  <div class="fhelp">
+    <p class="fhelp__title"><Icon name="heart-handshake" size={18} /> Допоможемо обрати</p>
+    <p class="fhelp__text">Розкажіть про ваш сад — підкажемо, що приживеться й що до нього потрібно.</p>
+    <a class="fhelp__link" href={links.whatsapp} target="_blank" rel="noopener">
+      Написати менеджеру <Icon name="arrow-right" size={16} />
+      <span class="visually-hidden"> у WhatsApp (відкриється в новій вкладці)</span>
+    </a>
+  </div>
+</aside>
+
+<style>
+  .fpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .fpanel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .fpanel__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .fpanel__title :global(svg) { color: var(--color-brand-strong); }
+  .fpanel__reset {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-brand-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .fpanel__reset[hidden] { display: none; }
+
+  .fblock {
+    margin: 0;
+    padding: 20px 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-line);
+    min-width: 0;
+  }
+  .fblock[hidden] { display: none; }
+  .fblock__title {
+    /* float + width — щоб <legend> став звичайним рядком усередині fieldset (padding працює) */
+    float: left;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    margin-bottom: 14px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+  .fblock__title :global(svg) { color: var(--color-brand-strong); }
+
+  .fblock__title + * { clear: both; }
+  .ftree + .ftree { margin-top: 14px; }
+  .ftree__list {
+    margin: 6px 0 0 9px;
+    padding-left: 18px;
+    border-left: 1px solid var(--color-line);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .fcheck {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+  .fcheck--group { font-weight: 700; color: var(--color-ink); font-size: 15px; }
+  .fcheck--plain { cursor: default; padding-left: 30px; }
+  .fcheck__label { flex: 1; }
+  .fcheck__count { font-size: 12px; color: #5f6b5c; font-variant-numeric: tabular-nums; }
+  .fcheck__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+  .fcheck:hover .fcheck__label { color: var(--color-ink); }
+
+  /* Чекбокс: 20 px, radius 6; увімкнений — заливка #4D7339 з білою галочкою */
+  .fcheck input {
+    flex: none;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border-radius: 6px;
+    background: #fff center / 14px no-repeat;
+    box-shadow: inset 0 0 0 1.5px #9aa596;
+    cursor: pointer;
+    transition: background-color .15s, box-shadow .15s;
+  }
+  .fcheck input:hover { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); }
+  .fcheck input:checked {
+    background-color: var(--color-brand-strong);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    box-shadow: none;
+  }
+  .fcheck input:indeterminate {
+    background-color: var(--color-brand-strong);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+    box-shadow: none;
+  }
+  .fcheck input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+  .frange__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    color: var(--color-ink-muted);
+  }
+  .frange__row output { font-size: 15px; font-weight: 700; color: var(--color-ink); }
+  .frange input {
+    width: 100%;
+    margin: 12px 0 6px;
+    accent-color: var(--color-brand-strong);
+    cursor: pointer;
+  }
+  .frange__scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #5f6b5c;
+  }
+
+  .fhelp {
+    margin-top: 24px;
+    padding: 18px 18px 20px;
+    border-radius: 16px;
+    background: var(--color-surface-300);
+  }
+  .fhelp__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .fhelp__title :global(svg) { color: var(--color-brand-strong); }
+  .fhelp__text { margin-top: 6px; font-size: 13px; line-height: 20px; color: var(--color-ink-muted); }
+  .fhelp__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #3f6130; /* темніше за #4D7339 — контраст AA на #E3EADF */
+  }
+  .fhelp__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+</style>
