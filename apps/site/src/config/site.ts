@@ -7,14 +7,25 @@ export const business = {
   name: 'ЯРЕМІЯ — простір рослин',
   shortName: 'ЯРЕМІЯ',
   village: 'с. Мужиловичі',
-  address: 'с. Мужиловичі, Яворівський р-н, Львівська обл.',
+  // Однакові назва, адреса й телефон (NAP) скрізь: сайт, футер, розмітка для Google, Google Business Profile.
+  street: 'вул. Івана Франка, 3',
+  address: 'вул. Івана Франка, 3, с. Мужиловичі, Яворівський р-н, Львівська обл.',
+  addressFull: 'вул. Івана Франка, 3, с. Мужиловичі, Яворівський район, Львівська область',
   addressShort: 'с. Мужиловичі, Львівська обл.',
+  distance: '≈ 40 км від Львова',
+  postal: {
+    streetAddress: 'вул. Івана Франка, 3',
+    addressLocality: 'с. Мужиловичі',
+    district: 'Яворівський район',
+    addressRegion: 'Львівська область',
+    addressCountry: 'UA',
+  },
   hours: 'з 8:00 до 24:00',
   hoursShort: '8:00–24:00',
   email: 'yaremiya.prostir.roslyn@gmail.com',
   phones: {
     manager: { display: '+380 93 830 83 14', tel: '+380938308314', note: 'менеджер, замовлення' },
-    owner: { display: '+380 98 992 77 65', tel: '+380989927765', note: 'власник' },
+    owner: { display: '+380 98 992 77 65', tel: '+380989927765', note: 'Назар, власник' },
   },
   delivery: {
     radius: '10 км', // безкоштовна доставка в цьому радіусі від господарства
@@ -32,14 +43,27 @@ export const geo = {
 export const map = {
   // Вбудована Google Карта (iframe) у секції «Контакти»
   embed: `https://www.google.com/maps?q=${geo.lat},${geo.lng}&z=15&hl=uk&output=embed`,
+  // Без JavaScript «Показати карту» відкриває Google Карти в новій вкладці
+  view: `https://www.google.com/maps/search/?api=1&query=${geo.lat},${geo.lng}`,
   // «Прокласти маршрут» / «Як доїхати» — відкривається в новій вкладці
   route: `https://www.google.com/maps/dir/?api=1&destination=${geo.lat},${geo.lng}`,
 };
 
+// Месенджери на номері: WhatsApp — https://wa.me/<номер без +>, Viber — viber://chat?number=%2B<номер>.
+const wa = (tel: string) => `https://wa.me/${tel.replace(/\D/g, '')}`;
+const viber = (tel: string) => `viber://chat?number=${encodeURIComponent(tel)}`;
+
+export const messengers = {
+  manager: { whatsapp: wa(business.phones.manager.tel), viber: viber(business.phones.manager.tel) },
+  owner: { whatsapp: wa(business.phones.owner.tel), viber: viber(business.phones.owner.tel) },
+};
+
 export const links = {
-  viber: '#',
-  telegram: '#',
-  whatsapp: '#',
+  // Кнопки «Як замовити» й «Контактів» ведуть на номер менеджера (замовлення).
+  viber: messengers.manager.viber,
+  whatsapp: messengers.manager.whatsapp,
+  // Telegram — посилання ще немає: порожній рядок = кнопку не показуємо.
+  telegram: '',
   instagram: '#',
   facebook: '#',
   route: map.route, // «Прокласти маршрут» і «Як доїхати»

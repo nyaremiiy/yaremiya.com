@@ -22,15 +22,18 @@ const delivery: { icon: IconName; text: string }[] = [
 const contactWays = ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'];
 
 // Кнопки зв'язку — завжди в один рядок. Перша (Viber) — основна, світло-зелена.
-const contactBtns: { label: string; icon: IconName; href: string; main?: boolean }[] = [
-  { label: 'Viber', icon: 'message-circle', href: links.viber, main: true },
-  { label: 'Telegram', icon: 'send', href: links.telegram },
-  { label: 'WhatsApp', icon: 'message-circle-more', href: links.whatsapp },
-  { label: 'Подзвонити', icon: 'phone', href: `tel:${business.phones.manager.tel}` },
-];
+// Месенджер без посилання (зараз Telegram) — кнопку не показуємо.
+const contactBtns = (
+  [
+    { label: 'Viber', icon: 'message-circle', href: links.viber, main: true },
+    { label: 'Telegram', icon: 'send', href: links.telegram },
+    { label: 'WhatsApp', icon: 'message-circle-more', href: links.whatsapp },
+    { label: 'Подзвонити', icon: 'phone', href: `tel:${business.phones.manager.tel}` },
+  ] as { label: string; icon: IconName; href: string; main?: boolean }[]
+).filter((b) => b.href);
 ---
 
-<section id="order" class="section order on-dark has-decor" aria-labelledby="order-title">
+<section id="order" class="section order on-dark has-decor cv-auto" aria-labelledby="order-title">
   <!-- Кола зсунуті в кут сильніше, ніж у макеті (−140): інакше їх видно крізь напівпрозорі кнопки й чипи -->
   <Decor src="/decor/rings-light.svg" height={440} opacity={0.4} left={-260} bottom={-260} />
   <Decor src="/decor/lines-light.svg" height={120} opacity={0.35} right={-40} top={48} />
@@ -62,7 +65,7 @@ const contactBtns: { label: string; icon: IconName; href: string; main?: boolean
         ))}
       </ul>
 
-      <div class="contact-btns">
+      <div class="contact-btns" style={`--n:${contactBtns.length}`}>
         {contactBtns.map((b) => (
           <a class:list={['btn', b.main ? 'btn--leaf' : 'btn--glass', 'cbtn']} href={b.href}>
             <Icon name={b.icon} size={18} />
@@ -348,7 +351,7 @@ const contactBtns: { label: string; icon: IconName; href: string; main?: boolean
   /* Вузька колонка (телефон, а також ноутбук 1025–1280 px, де колонка поруч із формою):
      4 однакові кнопки в ряд, іконка над підписом; Viber лишається виділеною кольором */
   @container order-info (max-width: 599px) {
-    .contact-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .contact-btns { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 4px; }
     .cbtn {
       flex-direction: column;
       gap: 4px;

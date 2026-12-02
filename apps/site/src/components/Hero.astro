@@ -1,7 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
 import Icon, { type IconName } from './Icon.astro';
-import heroImg from '../assets/images/hero-greenhouse.jpg';
+import { heroImg, heroWidths, heroSizes, heroQuality } from '../lib/hero';
 import { routes, heroBenefits } from '../config/site';
 ---
 
@@ -10,11 +10,13 @@ import { routes, heroBenefits } from '../config/site';
     <Picture
       src={heroImg}
       formats={['avif', 'webp']}
-      widths={[640, 960, 1440, 1920, 2400]}
-      sizes="calc(100vw - 32px)"
+      widths={heroWidths}
+      sizes={heroSizes}
+      quality={heroQuality}
       alt="Теплиця з розсадою на дерев'яних стелажах"
       loading="eager"
       fetchpriority="high"
+      decoding="async"
       class="hero__img"
     />
     <div class="hero__shade"></div>
@@ -87,6 +89,24 @@ import { routes, heroBenefits } from '../config/site';
   .hero__media :global(img) {
     object-fit: cover;
     object-position: center 60%;
+  }
+
+  /* Поява при завантаженні. Фото видно з першого кадру (це LCP) — лише дуже повільне
+     «наближення» через transform. Текст з'являється по черзі; прозорість від 0.01, а не 0,
+     щоб не відкладати вимір LCP. Лише transform і opacity. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__media :global(img) { animation: hero-zoom 1.6s ease-out both; }
+    .hero__content > * { animation: hero-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    .hero__content > :nth-child(2) { animation-delay: 80ms; }
+    .hero__content > :nth-child(3) { animation-delay: 160ms; }
+    .hero__content > :nth-child(4) { animation-delay: 240ms; }
+    .hero__content > :nth-child(5) { animation-delay: 320ms; }
+  }
+  @keyframes hero-zoom {
+    from { transform: scale(1.04); }
+  }
+  @keyframes hero-in {
+    from { opacity: 0.01; transform: translateY(12px); }
   }
   .hero__shade {
     position: absolute;

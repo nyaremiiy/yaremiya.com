@@ -94,7 +94,19 @@ const photo = plant.photo;
     object-fit: cover;
     transition: transform .4s;
   }
-  .plant:hover .plant__media :global(img) { transform: scale(1.03); }
+  .plant:hover .plant__media :global(img) { transform: scale(1.04); }
+
+  /* Після зміни фільтра картки плавно з'являються (без анімації висоти сітки) */
+  @media (prefers-reduced-motion: no-preference) {
+    .plant.is-filter-in { animation: plant-in 0.2s ease-out both; }
+    .heart.is-pulse { animation: heart-pulse 0.3s ease-out; }
+  }
+  @keyframes plant-in {
+    from { opacity: 0.01; transform: translateY(8px); }
+  }
+  @keyframes heart-pulse {
+    50% { transform: scale(1.25); }
+  }
   .plant__media > a { display: block; height: 100%; overflow: hidden; }
   /* Немає фото: той самий квадрат, по центру іконка й підпис */
   .plant__nophoto {

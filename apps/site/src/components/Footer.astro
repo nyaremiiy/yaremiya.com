@@ -5,12 +5,16 @@ import { business, endpoints, footerCatalogFilters, links, routes } from '../con
 const year = new Date().getFullYear();
 const { manager, owner } = business.phones;
 
-const socials: { label: string; icon: IconName; href: string }[] = [
-  { label: 'Instagram', icon: 'instagram', href: links.instagram },
-  { label: 'Facebook', icon: 'facebook', href: links.facebook },
-  { label: 'Viber', icon: 'message-circle', href: links.viber },
-  { label: 'Telegram', icon: 'send', href: links.telegram },
-];
+// Месенджер без посилання (зараз Telegram) — не показуємо.
+const socials = (
+  [
+    { label: 'Instagram', icon: 'instagram', href: links.instagram },
+    { label: 'Facebook', icon: 'facebook', href: links.facebook },
+    { label: 'Viber', icon: 'message-circle', href: links.viber },
+    { label: 'WhatsApp', icon: 'message-circle-more', href: links.whatsapp },
+    { label: 'Telegram', icon: 'send', href: links.telegram },
+  ] as { label: string; icon: IconName; href: string }[]
+).filter((s) => s.href);
 
 const columns = [
   {
@@ -32,6 +36,7 @@ const columns = [
     title: 'Господарство',
     links: [
       { label: 'Про нас', href: '#about' },
+      { label: 'Часті питання', href: '#faq' },
       { label: 'Контакти', href: '#contacts' },
       { label: 'Як доїхати', href: links.route, external: true },
       { label: 'Залишити заявку', href: '#order-form' },
@@ -40,7 +45,7 @@ const columns = [
 ];
 ---
 
-<footer class="footer on-dark">
+<footer class="footer on-dark cv-auto">
   <div class="container">
     <div class="subscribe">
       <div class="subscribe__text">
@@ -114,7 +119,7 @@ const columns = [
             <Icon name="phone" size={18} />
             <span>
               <a href={`tel:${manager.tel}`}>{manager.display}</a> <small>менеджер</small><br />
-              <a href={`tel:${owner.tel}`}>{owner.display}</a> <small>власник</small>
+              <a href={`tel:${owner.tel}`}>{owner.display}</a> <small>Назар, власник</small>
             </span>
           </li>
           <li>
@@ -123,7 +128,7 @@ const columns = [
           </li>
           <li>
             <Icon name="map-pin" size={18} />
-            <span>{business.addressShort} · <span class="nowrap">{business.hoursShort}</span></span>
+            <span>{business.street}, {business.addressShort} — {business.distance} · <span class="nowrap">{business.hoursShort}</span></span>
           </li>
         </ul>
       </div>
@@ -140,7 +145,7 @@ const columns = [
       </ul>
     </div>
   </div>
-  <p class="bigword" aria-hidden="true">ЯРЕМІЯ</p>
+  <div class="bigword" aria-hidden="true" data-word="ЯРЕМІЯ"></div>
 </footer>
 
 <style>
@@ -299,6 +304,7 @@ const columns = [
     height: 0.62em;
     overflow: hidden;
   }
+  .bigword::before { content: attr(data-word); }
 
   @media (max-width: 1180px) {
     .cols { grid-template-columns: repeat(3, 1fr); }

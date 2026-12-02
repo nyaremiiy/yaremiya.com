@@ -48,7 +48,14 @@ export function initFavorites() {
     btn.addEventListener('click', () => {
       const slug = btn.dataset.fav!;
       if (favs.has(slug)) favs.delete(slug);
-      else favs.add(slug);
+      else {
+        favs.add(slug);
+        // «пульс» сердечка при додаванні (CSS-анімація, вимкнена при prefers-reduced-motion)
+        btn.classList.remove('is-pulse');
+        void btn.offsetWidth;
+        btn.classList.add('is-pulse');
+        btn.addEventListener('animationend', () => btn.classList.remove('is-pulse'), { once: true });
+      }
       write(FAV_KEY, [...favs]);
       sync();
     }),

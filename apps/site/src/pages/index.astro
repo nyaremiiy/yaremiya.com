@@ -6,60 +6,32 @@ import Catalog from '../components/Catalog.astro';
 import About from '../components/About.astro';
 import Season from '../components/Season.astro';
 import Order from '../components/Order.astro';
+import Faq from '../components/Faq.astro';
 import Contacts from '../components/Contacts.astro';
 import Footer from '../components/Footer.astro';
-import { SITE_URL, business, geo, links } from '../config/site';
+import { SITE_URL, popularLimit } from '../config/site';
+import { popularOrder } from '../lib/data';
+import { homeJsonLd } from '../lib/seo';
+import { heroPreload } from '../lib/hero';
+import { faq } from '../data/faq';
 
 const title = 'Саджанці, квіти й товари для саду — ЯРЕМІЯ, Мужиловичі (Львівщина)';
+// До 160 символів — інакше Google обріже в результатах пошуку.
 const description =
-  'Сімейне господарство на Львівщині: лаванда, хризантеми, самшит, саджанці й розсада, а також насіння, добрива, горщики, сітки й садові інструменти. Самовивіз, доставка поблизу й поштою.';
+  'Сімейне господарство на Львівщині: лаванда, хризантеми, самшит, саджанці, розсада, насіння, добрива й горщики. Самовивіз, доставка до 10 км і поштою.';
 
-// Розмітка для Google: хто ми, де, як зв'язатися й коли працюємо.
-// Дні тижня ще уточнюються — поки вказано щодня.
-const sameAs = [links.instagram, links.facebook].filter((l) => l.startsWith('http'));
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'GardenStore',
-  '@id': `${SITE_URL}/#business`,
-  name: business.name,
-  // Для Google — з умовами отримання: безкоштовна доставка до 10 км; Нова пошта, Укрпошта.
-  description: description.replace(
-    'Самовивіз, доставка поблизу й поштою.',
-    `Самовивіз, безкоштовна доставка до ${business.delivery.radius}; ${business.delivery.carriers.join(', ')}.`,
-  ),
-  url: `${SITE_URL}/`,
-  logo: `${SITE_URL}/logo/yaremiia-logo.svg`,
-  image: `${SITE_URL}/logo/yaremiia-logo.svg`,
-  telephone: business.phones.manager.tel,
-  email: business.email,
-  address: {
-    '@type': 'PostalAddress',
-    addressLocality: 'Мужиловичі',
-    addressRegion: 'Львівська область',
-    addressCountry: 'UA',
-  },
-  geo: {
-    '@type': 'GeoCoordinates',
-    latitude: geo.lat,
-    longitude: geo.lng,
-  },
-  openingHoursSpecification: [
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-      opens: '08:00',
-      closes: '24:00',
-    },
-  ],
-  contactPoint: [
-    { '@type': 'ContactPoint', telephone: business.phones.manager.tel, contactType: 'sales', availableLanguage: 'uk' },
-    { '@type': 'ContactPoint', telephone: business.phones.owner.tel, contactType: 'customer service', availableLanguage: 'uk' },
-  ],
-  ...(sameAs.length ? { sameAs } : {}),
-};
+// Розмітка для Google: GardenStore, Organization, WebSite, «Популярне зараз» (лише з ціною), FAQ.
+const jsonLd = homeJsonLd({
+  description,
+  image: new URL('/og/home.jpg', SITE_URL).href,
+  products: popularOrder.slice(0, popularLimit),
+  faq,
+});
+
+const preloadImage = await heroPreload();
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} preloadImage={preloadImage}>
   <Header />
   <main id="main">
     <Hero />
@@ -67,6 +39,7 @@ const jsonLd = {
     <About />
     <Season />
     <Order />
+    <Faq />
     <Contacts />
   </main>
   <Footer />
@@ -76,7 +49,12 @@ const jsonLd = {
   import { initFavorites } from '../scripts/favorites';
   import { initCatalog } from '../scripts/catalog';
   import { initForms } from '../scripts/forms';
+  import { initMotion } from '../scripts/motion';
   initFavorites();
   initCatalog();
   initForms();
+  // Анімації появи — після завантаження: їм треба виміряти розкладку, а під час завантаження
+  // це гальмувало б перше малювання.
+  if (document.readyState === 'complete') initMotion();
+  else addEventListener('load', () => initMotion(), { once: true });
 </script>

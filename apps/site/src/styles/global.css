@@ -23,6 +23,17 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Запасний шрифт з метриками Montserrat: поки Montserrat вантажиться, Arial займає те саме місце —
+   текст не «стрибає» при заміні (CLS). Значення — з метрик шрифтів (capsize), як у next/font. */
+@font-face {
+  font-family: 'Montserrat Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 112.83%;
+  ascent-override: 85.79%;
+  descent-override: 22.25%;
+  line-gap-override: 0%;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -34,13 +45,12 @@ html {
 
 body {
   margin: 0;
-  font-family: Montserrat, system-ui, sans-serif;
+  font-family: Montserrat, 'Montserrat Fallback', system-ui, sans-serif;
   font-size: 16px;
   line-height: 26px;
   color: var(--color-ink);
   background: var(--color-surface-100);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3, p, ul, ol, figure { margin: 0; }
@@ -90,6 +100,38 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 
 .section { padding-block: var(--section-y); }
 
+/* Поява під час прокрутки (scripts/motion.ts ставить data-reveal лише на ще не видимі елементи
+   і лише без prefers-reduced-motion). Лише opacity + transform, один раз, 600 мс.
+   Через animation, а не transition — щоб не конфліктувати з transition самих карток. */
+[data-reveal]:not(.is-in) { opacity: 0; }
+[data-reveal].is-in {
+  animation: reveal 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms) backwards;
+}
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* Нижні секції малюються, лише коли наближаються до екрана (content-visibility).
+   contain-intrinsic-size — орієнтовна висота, щоб смуга прокрутки не стрибала;
+   auto — браузер запам'ятовує справжню висоту після першого показу.
+   Браузери без підтримки просто ігнорують ці властивості. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--cis, 900px);
+}
+#season.cv-auto { --cis: 1350px; }
+#order.cv-auto { --cis: 860px; }
+#faq.cv-auto { --cis: 760px; }
+#contacts.cv-auto { --cis: 780px; }
+.footer.cv-auto { --cis: 640px; }
+@media (max-width: 600px) {
+  #season.cv-auto { --cis: 2100px; }
+  #order.cv-auto { --cis: 1900px; }
+  #faq.cv-auto { --cis: 900px; }
+  #contacts.cv-auto { --cis: 1300px; }
+  .footer.cv-auto { --cis: 1100px; }
+}
+
 /* Секція з декоративними елементами (components/Decor.astro): декор під вмістом і не вилазить за край */
 .has-decor { position: relative; overflow: hidden; }
 .has-decor > .container { position: relative; z-index: 1; }
@@ -130,10 +172,14 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   line-height: 1;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color .2s, box-shadow .2s, transform .2s, color .2s;
+  transition: background-color .2s, box-shadow .15s, transform .15s, color .2s;
 }
 .btn svg { flex: none; }
-.btn:active { transform: translateY(1px); }
+/* Мікровзаємодія: легкий підйом при наведенні, «натискання» — scale(.98). Лише transform/тінь. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(31, 46, 34, 0.14); }
+  .btn:active { transform: scale(0.98); box-shadow: none; }
+}
 
 .btn--leaf { background: var(--color-leaf); color: var(--color-forest); }
 .btn--leaf:hover { background: #abcd8c; }

@@ -46,6 +46,16 @@ export const statuses: Record<StatusId, Status> = {
 export const plants: Plant[] = catalog.plants;
 
 /**
+ * Порядок для «Популярне зараз»: спершу «В наявності», потім «Мало», потім передзамовлення;
+ * усередині — як у базі (поле sort з CRM, потім свіжіше оновлені).
+ */
+const rank: Record<StatusId, number> = { in_stock: 0, low: 1, preorder: 2 };
+export const popularOrder: Plant[] = plants
+  .map((p, i) => ({ p, i }))
+  .sort((a, b) => rank[a.p.status] - rank[b.p.status] || a.i - b.i)
+  .map((x) => x.p);
+
+/**
  * Сезонний календар — з `data/season.json`, згрупований: «Рослини» і «Для саду».
  * (До 2026-12-01 рядки рахувалися з «Сезону продажу» рослин у базі; коли в CRM з'явиться
  * сезон і для товарів — можна повернути розрахунок з бази, див. docs/decisions.md.)
