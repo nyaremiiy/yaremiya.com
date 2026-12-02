@@ -1,6 +1,7 @@
 // @ts-check
 import { existsSync } from 'node:fs';
-import { cp, readFile } from 'node:fs/promises';
+import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { brotliCompressSync, gzipSync, constants as zlib } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
@@ -47,14 +48,57 @@ function plantMedia() {
   };
 }
 
+/**
+ * Стиснені копії текстових файлів (.br і .gz поруч з оригіналом) — після збирання.
+ * Caddy (file_server precompressed) і nginx (gzip_static / brotli_static) віддають їх готовими:
+ * Brotli без модулів на сервері й без витрат процесора на кожен запит.
+ */
+function precompress() {
+  const TEXT = /\.(html|css|js|mjs|svg|json|xml|txt|webmanifest|ico)$/;
+  /** @param {string} dir */
+  async function* walk(dir) {
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) yield* walk(p);
+      else yield p;
+    }
+  }
+  return {
+    name: 'yaremiya-precompress',
+    hooks: {
+      /** @param {{ dir: URL }} options */
+      'astro:build:done': async ({ dir }) => {
+        let n = 0;
+        for await (const file of walk(fileURLToPath(dir))) {
+          if (!TEXT.test(file)) continue;
+          const body = await readFile(file);
+          if (body.length < 1024) continue; // дрібні файли стискати немає сенсу
+          await writeFile(`${file}.br`, brotliCompressSync(body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }));
+          await writeFile(`${file}.gz`, gzipSync(body, { level: 9 }));
+          n++;
+        }
+        console.log(`[precompress] стиснено файлів: ${n} (.br і .gz)`);
+      },
+    },
+  };
+}
+
 // Сайт статичний: `pnpm build` створює папку dist/, яку віддає Caddy або nginx.
 // Після змін рослин у CRM сайт перезбирається (див. docs/deploy.md → «Оновлення після змін у CRM»).
 export default defineConfig({
   site: 'https://yaremiya.com',
   output: 'static',
   trailingSlash: 'ignore',
-  integrations: [sitemap({ filter: (page) => !page.includes('/404') }), plantMedia()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/404') }), plantMedia(), precompress()],
   build: {
-    inlineStylesheets: 'auto',
+    // Весь CSS (~9 КБ) — усередині сторінки: без окремих запитів, що блокують перше малювання.
+    inlineStylesheets: 'always',
+  },
+  vite: {
+    build: {
+      // Скрипти й дрібні файли — окремими файлами, а не вбудованими в сторінку:
+      // так політика безпеки (CSP) може дозволяти лише власні скрипти — script-src 'self'.
+      assetsInlineLimit: 0,
+    },
   },
 });

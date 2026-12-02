@@ -1,5 +1,6 @@
 # Налаштування Caddy для yaremiya.com.
-# Caddy сам отримує й оновлює сертифікат HTTPS (Let's Encrypt).
+# Caddy сам отримує й оновлює сертифікат HTTPS (Let's Encrypt), вмикає HTTP/2 і HTTP/3
+# (для HTTP/3 на сервері має бути відкритий UDP-порт 443).
 # Скопіюйте в /etc/caddy/Caddyfile і виконайте: sudo systemctl reload caddy
 
 www.yaremiya.com {
@@ -8,26 +9,38 @@ www.yaremiya.com {
 
 yaremiya.com {
 	root * /var/www/yaremiya/current
+
+	# Стиснення: готові .br / .gz копії створює збирання сайту (precompress в astro.config.mjs);
+	# для решти — стиснення «на льоту».
 	encode zstd gzip
 
-	# Файли з /_astro/ мають у назві «відбиток» — їх можна кешувати надовго.
+	# --- Кешування ---
+	# Файли з «відбитком» у назві (/_astro/: CSS, JS, шрифти, оптимізовані фото) — на рік.
 	@hashed path /_astro/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
-	@media path /logo/* /favicon.svg
-	header @media Cache-Control "public, max-age=604800"
-
-	# Фото рослин: назви файлів випадкові й не змінюються — кешуємо надовго.
+	# Фото рослин: назви файлів випадкові й не змінюються — на рік.
 	@plantphotos path /media/*
 	header @plantphotos Cache-Control "public, max-age=31536000, immutable"
 
-	@html path / *.html
-	header @html Cache-Control "public, max-age=0, must-revalidate"
+	# Логотип, іконки, декор, картинка для соцмереж — на тиждень (назви без відбитка).
+	@static path /logo/* /decor/* /icons/* /og/* /favicon.svg /favicon.ico /apple-touch-icon.png /site.webmanifest
+	header @static Cache-Control "public, max-age=604800"
 
+	# HTML — щоразу перевіряти (нова версія сайту видна одразу після оновлення).
+	@html path / *.html
+	header @html Cache-Control "no-cache"
+
+	# --- Безпека ---
 	header {
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		X-Frame-Options SAMEORIGIN
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Скрипти — лише власні; стилі — власні й вбудовані (Astro); карта Google — у фреймі.
+		# Аналітика чи інший зовнішній сервіс → дописати його адресу (див. docs/deploy.md).
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
 		-Server
 	}
 
@@ -36,11 +49,15 @@ yaremiya.com {
 	# 	reverse_proxy 127.0.0.1:8787
 	# }
 
-	file_server
 	try_files {path} {path}/ {path}.html
+	file_server {
+		precompressed br gzip
+	}
 	handle_errors {
 		@404 expression {err.status_code} == 404
 		rewrite @404 /404.html
-		file_server
+		file_server {
+			precompressed br gzip
+		}
 	}
 }

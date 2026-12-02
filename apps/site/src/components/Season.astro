@@ -31,7 +31,7 @@ season.groups.forEach((g, gi) => {
 });
 ---
 
-<section id="season" class="section season has-decor" aria-labelledby="season-title" data-months-in={JSON.stringify(season.monthsIn)}>
+<section id="season" class="section season has-decor cv-auto" aria-labelledby="season-title" data-months-in={JSON.stringify(season.monthsIn)}>
   <Decor src="/decor/arcs.svg" height={220} opacity={0.45} right={-30} top={40} />
   <div class="container">
     <div class="season__intro">
@@ -49,22 +49,27 @@ season.groups.forEach((g, gi) => {
         <Icon name="sun" size={16} />
         <span>Зараз, у <span data-now-month>{season.monthsIn[buildMonth]}</span></span>
       </h3>
-      {seasonNow.map((tips, m) => (
-        <ul class="now__list" data-now-list={m} hidden={m !== buildMonth}>
-          {tips.map((t) => (
-            <li>
-              <a class="now-card" href={t.href} data-filter-link={t.filter}>
-                <span class="now-card__icon"><Icon name={t.icon as IconName} size={22} /></span>
-                <span class="now-card__body">
-                  <strong class="now-card__title">{t.title}</strong>
-                  <span class="now-card__text">{t.text}</span>
-                  <span class="now-card__action">{t.action} <Icon name="arrow-right" size={16} /></span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ))}
+      {seasonNow.map((tips, m) => {
+        const list = (
+          <ul class="now__list" data-now-list={m}>
+            {tips.map((t) => (
+              <li>
+                <a class="now-card" href={t.href} data-filter-link={t.filter}>
+                  <span class="now-card__icon"><Icon name={t.icon as IconName} size={22} /></span>
+                  <span class="now-card__body">
+                    <strong class="now-card__title">{t.title}</strong>
+                    <span class="now-card__text">{t.text}</span>
+                    <span class="now-card__action">{t.action} <Icon name="arrow-right" size={16} /></span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        );
+        // Місяць збирання — одразу на сторінці; інші — у <template> (браузер їх не малює й не
+        // рахує для них стилі), скрипт дістає потрібний, якщо в браузері вже інший місяць.
+        return m === buildMonth ? list : <template data-now-tpl={m}>{list}</template>;
+      })}
     </section>
 
     <div class="season__card card">
@@ -96,9 +101,9 @@ season.groups.forEach((g, gi) => {
 
           {calRows.map((r) =>
             r.type === 'group' ? (
-              <h4 class:list={['cal__group', { 'cal__group--first': r.first }]} style={`grid-row:${r.row}`}>
+              <h3 class:list={['cal__group', { 'cal__group--first': r.first }]} style={`grid-row:${r.row}`}>
                 {r.title}
-              </h4>
+              </h3>
             ) : (
               <>
                 <div class="cal__name" style={`grid-column:1;grid-row:${r.row}`}>
@@ -160,7 +165,6 @@ season.groups.forEach((g, gi) => {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 16px;
   }
-  .now__list[hidden] { display: none; }
   .now__list > li { display: flex; }
   .now-card {
     flex: 1;
@@ -305,6 +309,16 @@ season.groups.forEach((g, gi) => {
     overflow: hidden;
   }
   .cal__bar span { overflow: hidden; text-overflow: ellipsis; }
+  /* Поява календаря (scripts/motion.ts ставить data-grow, лише без prefers-reduced-motion):
+     смуги «виростають» зліва направо каскадом, стовпчик поточного місяця м'яко проявляється */
+  .cal[data-grow]:not(.is-in) .cal__bar { transform: scaleX(0); }
+  .cal[data-grow]:not(.is-in) .cal__now { opacity: 0; }
+  .cal[data-grow] .cal__bar {
+    transform-origin: left center;
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--grow-delay, 0ms);
+  }
+  .cal[data-grow] .cal__now { transition: opacity 0.6s ease 0.2s; }
+
   .cal__bar.is-now {
     background: var(--color-brand-strong);
     color: #fff;
@@ -348,9 +362,11 @@ season.groups.forEach((g, gi) => {
     const monthsIn: string[] = JSON.parse(section?.dataset.monthsIn ?? '[]');
     if (monthName && monthsIn[month]) monthName.textContent = monthsIn[month];
   } catch {}
-  section?.querySelectorAll<HTMLElement>('[data-now-list]').forEach((ul) => {
-    ul.hidden = Number(ul.dataset.nowList) !== month;
-  });
+  const shown = section?.querySelector<HTMLElement>('[data-now-list]');
+  if (shown && Number(shown.dataset.nowList) !== month) {
+    const tpl = section!.querySelector<HTMLTemplateElement>(`template[data-now-tpl="${month}"]`);
+    if (tpl) shown.replaceWith(tpl.content.cloneNode(true));
+  }
 
   const cal = document.querySelector<HTMLElement>('[data-season]');
   if (cal) {

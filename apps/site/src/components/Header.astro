@@ -23,15 +23,19 @@ const nav = [
   </nav>
 
   <div class="header__actions">
-    <a class="round-btn" href={routes.favorites} aria-label="Вподобані">
+    <!-- Назва кнопки — прихований текст + видимий лічильник («Вподобані: 0»), щоб збігалася з видимим -->
+    <a class="round-btn" href={routes.favorites}>
       <Icon name="heart" size={20} />
+      <span class="visually-hidden">Вподобані:</span>
       <span class="badge" data-fav-count aria-live="polite">0</span>
     </a>
-    <a class="round-btn" href={routes.cart} aria-label="Кошик">
+    <a class="round-btn" href={routes.cart}>
       <Icon name="shopping-bag" size={20} />
+      <span class="visually-hidden">Кошик:</span>
       <span class="badge" data-cart-count>0</span>
     </a>
-    <a class="phone-btn" href={`tel:${business.phones.manager.tel}`}>
+    <!-- До 1180 px номер прихований (лише іконка) — назва з номером, щоб кнопку було чути -->
+    <a class="phone-btn" href={`tel:${business.phones.manager.tel}`} aria-label={`Подзвонити: ${business.phones.manager.display}`}>
       <Icon name="phone" size={18} />
       <span class="phone-btn__text">{business.phones.manager.display}</span>
     </a>

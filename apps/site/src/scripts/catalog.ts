@@ -51,11 +51,21 @@ export function initCatalog() {
       if (!own) temp.textContent = defs[slug].label;
     }
     let shown = 0;
+    const appeared: HTMLElement[] = [];
     cards.forEach((card) => {
       const visible = matches(card, slug) && !(slug === 'all' && shown >= limit);
+      card.classList.remove('is-filter-in');
       card.hidden = !visible;
-      if (visible) shown++;
+      if (visible) {
+        shown++;
+        appeared.push(card);
+      }
     });
+    // Плавна поява карток після зміни фільтра (CSS, вимкнено при prefers-reduced-motion)
+    if (appeared.length) {
+      void appeared[0].offsetWidth;
+      appeared.forEach((c) => c.classList.add('is-filter-in'));
+    }
     if (empty) empty.hidden = shown > 0;
     if (status) status.textContent = shown ? `Показано товарів: ${shown}` : (empty?.textContent ?? '');
   };

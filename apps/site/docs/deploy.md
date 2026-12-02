@@ -42,10 +42,10 @@ PUBLIC_SUBSCRIBE_ENDPOINT=https://yaremiya.com/api/subscribe
 ```bash
 sudo apt install -y caddy
 sudo cp /opt/yaremiya/apps/site/deploy/Caddyfile /etc/caddy/Caddyfile
-sudo systemctl reload caddy
+caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 
-Caddy сам отримає сертифікат Let's Encrypt і буде його оновлювати. Стиснення й кешування вже прописані у `Caddyfile`.
+Caddy сам отримає сертифікат Let's Encrypt і буде його оновлювати, а також увімкне HTTP/2 і HTTP/3 (для HTTP/3 відкрийте UDP-порт 443: `sudo ufw allow 443/udp`). Стиснення, кешування й заголовки безпеки вже прописані у `Caddyfile` — див. розділ «Швидкість і безпека» нижче.
 
 ### Варіант Б — nginx
 
@@ -57,7 +57,7 @@ sudo ln -s /etc/nginx/sites-available/yaremiya /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Certbot сам оновлює сертифікат за розкладом.
+Certbot сам оновлює сертифікат за розкладом. Для Brotli в nginx потрібен модуль (`sudo apt install libnginx-mod-brotli`, потім розкоментувати `brotli_static on;` у `nginx.conf`); без нього працює gzip.
 
 ## 3а. Один раз: база, фото й автоматичне оновлення після змін у CRM
 
@@ -93,9 +93,37 @@ bash /opt/yaremiya/apps/site/deploy/update-site.sh
 bash /opt/yaremiya/apps/site/deploy/update-site.sh --rollback
 ```
 
+## Швидкість і безпека (що вже налаштовано)
+
+**Стиснення.** Під час збирання (`pnpm build`) поруч із кожним текстовим файлом (HTML, CSS, JS, SVG, JSON, XML, TXT) створюються готові `.br` (Brotli) і `.gz` (gzip) — інтеграція `precompress` в `astro.config.mjs`. Caddy віддає їх через `file_server { precompressed br gzip }`, nginx — через `gzip_static` (і `brotli_static` з модулем). Сервер не витрачає процесор на стиснення кожного запиту.
+
+**Протоколи.** HTTPS обов'язково; HTTP/2 — увімкнено; HTTP/3 — Caddy сам (потрібен UDP 443), nginx — див. закоментовані рядки в `nginx.conf`.
+
+**Кешування** (заголовок `Cache-Control`):
+
+| Що | Адреса | Кеш |
+|---|---|---|
+| Файли з «відбитком» у назві: CSS, JS, шрифти, оптимізовані фото | `/_astro/*` | рік, `immutable` |
+| Фото рослин з CRM | `/media/*` | рік, `immutable` |
+| Логотип, іконки, декор, картинка для соцмереж, маніфест | `/logo/*`, `/icons/*`, `/decor/*`, `/og/*`, `favicon.*` … | тиждень |
+| Сторінки (HTML) | `/`, `*.html` | `no-cache` — браузер щоразу перевіряє, чи нема нової версії |
+
+Якщо змінили логотип чи картинку для соцмереж (назви без відбитка) — у браузерах відвідувачів нова з'явиться протягом тижня; щоб одразу — змініть назву файлу.
+
+**Заголовки безпеки:**
+- `Strict-Transport-Security` — браузер завжди відкриває сайт (і піддомени, зокрема CRM) лише через HTTPS;
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` (без камери, мікрофона, геолокації);
+- `Content-Security-Policy` — сторінка може виконувати лише власні скрипти (`script-src 'self'`); стилі — власні й вбудовані; фото, шрифти, запити — лише з yaremiya.com; у фреймі — лише Google Карти; форми надсилаються лише на свій сервер. Перевірено локально: сайт, форма, фасад карти й сама карта працюють без жодного порушення.
+  - Додаєте аналітику чи інший зовнішній сервіс — допишіть його адреси в CSP (у `Caddyfile` і `nginx.conf`, змінна `$csp`), напр. для Google Analytics: `script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com; img-src 'self' data: https://*.google-analytics.com`.
+  - Форми відправляються на `/api/...` того ж домену — CSP це вже дозволяє. Якщо сервіс заявок буде на іншій адресі — додайте її в `connect-src`.
+- Збирання не вбудовує скрипти в сторінку (`vite.build.assetsInlineLimit: 0` в `astro.config.mjs`) — саме тому CSP може бути суворою. Не вимикайте це без зміни CSP.
+
 ## Перевірка після запуску
 
 - https://yaremiya.com відкривається із замочком;
 - http:// і www перенаправляють на https://yaremiya.com;
 - https://yaremiya.com/sitemap-index.xml і /robots.txt відкриваються;
-- перевірка розмітки для Google: https://search.google.com/test/rich-results.
+- перевірка розмітки для Google: https://search.google.com/test/rich-results — без помилок для `GardenStore` (LocalBusiness), `FAQPage`, `ItemList`/`Product`;
+- PageSpeed Insights: https://pagespeed.web.dev/ для `https://yaremiya.com` — ціль: телефон ≥ 90, комп'ютер ≥ 95, SEO 100, доступність ≥ 95, Best Practices 100; LCP < 2,5 с, INP < 200 мс, CLS < 0,1 (результати записати в `docs/decisions.md`);
+- заголовки: https://securityheaders.com/?q=yaremiya.com — має бути A або A+;
+- стиснення: `curl -sI -H 'Accept-Encoding: br' https://yaremiya.com/ | grep -i content-encoding` → `br`.

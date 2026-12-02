@@ -2,11 +2,11 @@
 import Decor from './Decor.astro';
 import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
-import { business, links, map } from '../config/site';
+import { business, links, map, messengers } from '../config/site';
 const { manager, owner } = business.phones;
 ---
 
-<section id="contacts" class="section contacts has-decor" aria-labelledby="contacts-title">
+<section id="contacts" class="section contacts has-decor cv-auto" aria-labelledby="contacts-title">
   <Decor src="/decor/lines.svg" height={130} opacity={0.4} left={-60} bottom={36} flip hideOnPhone />
   <div class="container contacts__grid">
     <div class="contacts__info">
@@ -23,7 +23,8 @@ const { manager, owner } = business.phones;
           <span class="icon-dot"><Icon name="map-pin" size={20} /></span>
           <div>
             <p class="citem__label">Адреса</p>
-            <p class="citem__value">{business.address}</p>
+            <p class="citem__value">{business.addressFull}</p>
+            <p class="citem__note">{business.distance}</p>
           </div>
         </div>
         <div class="citem">
@@ -50,7 +51,13 @@ const { manager, owner } = business.phones;
           <div>
             <p class="citem__label">Месенджери</p>
             <p class="citem__value">
-              <a href={links.viber}>Viber</a> · <a href={links.telegram}>Telegram</a> · <a href={links.whatsapp}>WhatsApp</a>
+              <a href={messengers.manager.viber}>Viber</a> · <a href={messengers.manager.whatsapp}>WhatsApp</a>
+              {links.telegram && <> · <a href={links.telegram}>Telegram</a></>}{' '}
+              <small>— {manager.note}</small>
+            </p>
+            <p class="citem__value">
+              <a href={messengers.owner.viber}>Viber</a> · <a href={messengers.owner.whatsapp}>WhatsApp</a>{' '}
+              <small>— {owner.note}</small>
             </p>
           </div>
         </div>
@@ -70,14 +77,26 @@ const { manager, owner } = business.phones;
       </a>
     </div>
 
-    <div class="map">
-      <iframe
-        src={map.embed}
-        title="ЯРЕМІЯ на карті"
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-        allowfullscreen
-      ></iframe>
+    <!-- Фасад карти: до натискання — легка картинка без звернень до Google (iframe важить сотні КБ).
+         Без JavaScript кнопка — звичайне посилання на Google Карти в новій вкладці. -->
+    <div class="map" data-map data-embed={map.embed}>
+      <svg class="map__art" viewBox="0 0 600 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <rect width="600" height="440" fill="#E3EADF" />
+        <path d="M0 300 C120 270 200 330 320 300 S520 250 600 280 V440 H0Z" fill="#D5E2CC" />
+        <path d="M-10 120 C140 150 260 90 380 130 S560 180 610 150" stroke="#C9D9E6" stroke-width="14" fill="none" stroke-linecap="round" />
+        <path d="M60 440 L240 230 L300 200 L600 210" stroke="#FFFFFF" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M300 200 L330 0" stroke="#FFFFFF" stroke-width="7" fill="none" stroke-linecap="round" />
+        <path d="M0 250 L240 230" stroke="#FFFFFF" stroke-width="6" fill="none" stroke-linecap="round" />
+      </svg>
+      <div class="map__pin" aria-hidden="true"><Icon name="map-pin" size={30} /></div>
+      <div class="map__card">
+        <p class="map__title">{business.shortName} · {business.village}</p>
+        <p class="map__addr">{business.street} · {business.distance}</p>
+        <a class="btn btn--dark map__btn" href={map.view} target="_blank" rel="noopener" data-map-load>
+          <Icon name="map-pin" size={18} />
+          Показати карту
+        </a>
+      </div>
     </div>
   </div>
 </section>
@@ -138,6 +157,12 @@ const { manager, owner } = business.phones;
 
   .route-btn { margin-top: 4px; }
 
+  .citem__note {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-muted);
+  }
+
   .map {
     position: relative;
     min-height: 440px;
@@ -145,7 +170,36 @@ const { manager, owner } = business.phones;
     overflow: hidden;
     background: var(--color-surface-300); /* видно, поки карта вантажиться */
   }
-  .map iframe {
+  .map__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map__pin {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    translate: -50% -100%;
+    color: var(--color-brand-strong);
+    filter: drop-shadow(0 2px 4px rgba(31, 46, 34, 0.25));
+  }
+  .map__card {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 16px 20px 18px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    text-align: center;
+  }
+  .map__title { font-size: 16px; line-height: 22px; font-weight: 700; }
+  .map__addr { font-size: 14px; line-height: 20px; color: var(--color-ink-muted); }
+  .map__btn { margin-top: 10px; height: 44px; padding: 0 18px; gap: 8px; }
+  .map :global(iframe) {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -158,3 +212,20 @@ const { manager, owner } = business.phones;
     .contacts__grid { grid-template-columns: 1fr; }
   }
 </style>
+
+<script>
+  // Фасад карти: справжній iframe Google — лише після натискання «Показати карту».
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((box) => {
+    box.querySelector<HTMLAnchorElement>('[data-map-load]')?.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // відкрити в новій вкладці — як звичайне посилання
+      e.preventDefault();
+      const iframe = document.createElement('iframe');
+      iframe.src = box.dataset.embed!;
+      iframe.title = 'ЯРЕМІЯ на карті';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.allowFullscreen = true;
+      box.replaceChildren(iframe);
+      iframe.focus();
+    });
+  });
+</script>

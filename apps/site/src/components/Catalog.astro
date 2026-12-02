@@ -3,13 +3,10 @@ import Decor from './Decor.astro';
 import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
 import PlantCard from './PlantCard.astro';
-import { plants, type StatusId } from '../lib/data';
+import { popularOrder as items } from '../lib/data';
 import { routes, footerCatalogFilters, productGroups, popularLimit } from '../config/site';
 
-// Порядок карток: спершу «В наявності», потім «Мало», потім передзамовлення;
-// усередині — як у базі (поле sort з CRM, потім свіжіше оновлені).
-const rank: Record<StatusId, number> = { in_stock: 0, low: 1, preorder: 2 };
-const items = plants.map((p, i) => ({ p, i })).sort((a, b) => rank[a.p.status] - rank[b.p.status] || a.i - b.i).map((x) => x.p);
+// Порядок карток — lib/data.ts (popularOrder): в наявності → мало → передзамовлення.
 
 // Категорії з бази, яких немає в жодній групі, — видно лише в «Усі».
 const grouped = new Set(productGroups.flatMap((g) => g.categories));
