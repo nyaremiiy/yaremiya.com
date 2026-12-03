@@ -140,7 +140,7 @@ export function homeJsonLd({ description, image, products, faq }: Options) {
   };
 }
 
-/* ───── Каталог (/catalog/...) ───── */
+/* ───── Магазин (/shop/...) ───── */
 
 interface ShopOptions {
   path: string; // канонічний шлях сторінки

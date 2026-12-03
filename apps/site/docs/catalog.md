@@ -8,7 +8,7 @@
 
 | Що | Де |
 |---|---|
-| Сторінки | `src/pages/catalog/index.astro`, `src/pages/catalog/[slug].astro` |
+| Сторінки | `src/pages/shop/index.astro`, `src/pages/shop/[slug].astro` |
 | Уся сторінка (head, шапка, футер, лист фільтрів) | `src/components/shop/ShopDocument.astro` |
 | Вміст: верх, плитки, панель, сітка, «Показати ще», SEO-текст | `src/components/shop/ShopPage.astro` |
 | Ліва колонка фільтрів / нижній лист | `src/components/shop/FilterPanel.astro`, `FilterSheet.astro` |
@@ -28,17 +28,17 @@
 
 | Адреса | Що | H1 |
 |---|---|---|
-| `/catalog` | усі товари | «Рослини й усе для саду» |
-| `/catalog/roslyny` | група «Рослини» | «Рослини» |
-| `/catalog/dlia-sadu` | група «Для саду» | «Усе для саду» |
-| `/catalog/<категорія>` | одна категорія з бази | назва категорії з бази |
+| `/shop` | усі товари | «Рослини й усе для саду» |
+| `/shop/roslyny` | група «Рослини» | «Рослини» |
+| `/shop/dlia-sadu` | група «Для саду» | «Усе для саду» |
+| `/shop/<категорія>` | одна категорія з бази | назва категорії з бази |
 
-- Кожна адреса: свій `title`, `description` (≤ 160, збирання попереджає), `canonical` без параметрів, Open Graph / Twitter (`/og/catalog.jpg`), хлібні крихти, JSON-LD `CollectionPage` + `ItemList` (лише товари з ціною, `AggregateOffer`) + `BreadcrumbList`.
+- Кожна адреса: свій `title`, `description` (≤ 160, збирання попереджає), `canonical` без параметрів, Open Graph / Twitter (`/og/shop.jpg`), хлібні крихти, JSON-LD `CollectionPage` + `ItemList` (лише товари з ціною, `AggregateOffer`) + `BreadcrumbList`.
 - **Порожня категорія** (жодного видимого товару): `noindex, follow`, не потрапляє в sitemap (інтеграція `sitemapNoindex` в `astro.config.mjs`), на сторінці — «Скоро буде» з телефоном менеджера.
-- Сторінки збираються файлами (`catalog/kvity.html`), адреси — без слеша в кінці (див. `deploy.md`).
-- **Фільтри — в адресі** через `history.replaceState`: `?status=in_stock,low&max=300&sun=1&shade=1&hardy=1&sort=cheap&q=…`; кілька категорій, що не збігаються з групою, — `/catalog?cat=a,b`. Набір категорій, що збігається з групою чи однією категорією, — відповідна адреса (`/catalog/roslyny`, `/catalog/kvity`).
+- Сторінки збираються файлами (`shop/kvity.html`), адреси — без слеша в кінці (див. `deploy.md`).
+- **Фільтри — в адресі** через `history.replaceState`: `?status=in_stock,low&max=300&sun=1&shade=1&hardy=1&sort=cheap&q=…`; кілька категорій, що не збігаються з групою, — `/shop?cat=a,b`. Набір категорій, що збігається з групою чи однією категорією, — відповідна адреса (`/shop/roslyny`, `/shop/kvity`).
 - **Плитки категорій** — звичайні `<a href>`. З JS — миттєво: `pushState` + оновлення H1, `title`, description, canonical, крихт, опису, SEO-тексту, лічильника. «Назад» повертає попередню категорію.
-- `routes.catalogCategory(slug)`: `all` → `/catalog`, група/категорія → `/catalog/<slug>`, добірки `catalogAliases` (`kushchi`, `rozsada`, `instrumenty-sitky`) → `/catalog?cat=…`. Старі адреси `/?category=…` працюють як раніше (фільтр на головній).
+- `routes.catalogCategory(slug)`: `all` → `/shop`, група/категорія → `/shop/<slug>`, добірки `catalogAliases` (`kushchi`, `rozsada`, `instrumenty-sitky`) → `/shop?cat=…`. Старі адреси `/?category=…` працюють як раніше (фільтр на головній).
 
 ## 2. Категорії й групи
 

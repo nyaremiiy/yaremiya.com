@@ -95,7 +95,7 @@ bash /opt/yaremiya/apps/site/deploy/update-site.sh --rollback
 
 ## Швидкість і безпека (що вже налаштовано)
 
-**Адреси сторінок.** Сторінки збираються файлами (`build.format: 'file'`): `/catalog` → `catalog.html`, `/catalog/kvity` → `catalog/kvity.html`, адреси без слеша в кінці (як канонічні й у sitemap). Caddy й nginx шукають `{path}.html` (`try_files`). **Після оновлення з 2026-12-02 (каталог) скопіюйте на сервер свіжий `Caddyfile` або `nginx.conf`** (команди — вище, «Варіант А / Б»): у старому nginx.conf адреса `/catalog` не відкривалася б.
+**Адреси сторінок.** Сторінки збираються файлами (`build.format: 'file'`): `/shop` → `shop.html`, `/shop/kvity` → `shop/kvity.html`, адреси без слеша в кінці (як канонічні й у sitemap). Caddy й nginx шукають `{path}.html` (`try_files`). **Після оновлення з 2026-12-02 (каталог) скопіюйте на сервер свіжий `Caddyfile` або `nginx.conf`** (команди — вище, «Варіант А / Б»): у старому nginx.conf адреса `/shop` не відкривалася б.
 
 **Стиснення.** Під час збирання (`pnpm build`) поруч із кожним текстовим файлом (HTML, CSS, JS, SVG, JSON, XML, TXT) створюються готові `.br` (Brotli) і `.gz` (gzip) — інтеграція `precompress` в `astro.config.mjs`. Caddy віддає їх через `file_server { precompressed br gzip }`, nginx — через `gzip_static` (і `brotli_static` з модулем). Сервер не витрачає процесор на стиснення кожного запиту.
 
@@ -108,7 +108,7 @@ bash /opt/yaremiya/apps/site/deploy/update-site.sh --rollback
 | Файли з «відбитком» у назві: CSS, JS, шрифти, оптимізовані фото | `/_astro/*` | рік, `immutable` |
 | Фото рослин з CRM | `/media/*` | рік, `immutable` |
 | Логотип, іконки, декор, картинка для соцмереж, маніфест | `/logo/*`, `/icons/*`, `/decor/*`, `/og/*`, `favicon.*` … | тиждень |
-| Сторінки (HTML) | `/`, `*.html`, `/catalog`, `/catalog/*` | `no-cache` — браузер щоразу перевіряє, чи нема нової версії |
+| Сторінки (HTML) | `/`, `*.html`, `/shop`, `/shop/*` | `no-cache` — браузер щоразу перевіряє, чи нема нової версії |
 
 Якщо змінили логотип чи картинку для соцмереж (назви без відбитка) — у браузерах відвідувачів нова з'явиться протягом тижня; щоб одразу — змініть назву файлу.
 

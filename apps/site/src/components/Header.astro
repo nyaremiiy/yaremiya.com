@@ -14,7 +14,7 @@ const light = variant === 'light';
 const a = (id: keyof typeof homeAnchors) => (light ? homeAnchors[id] : `#${id}`);
 
 const nav = [
-  { label: 'Каталог', href: routes.catalog, id: 'catalog' },
+  { label: 'Магазин', href: routes.catalog, id: 'catalog' },
   { label: 'Про нас', href: a('about') },
   { label: 'Сезонний календар', href: a('season') },
   { label: 'Як замовити', href: a('order') },

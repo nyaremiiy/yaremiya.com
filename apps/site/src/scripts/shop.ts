@@ -1,10 +1,10 @@
-// Каталог (/catalog/...): фільтри, пошук, сортування, «Показати ще», кошик, нижній лист фільтрів.
+// Магазин (/shop/...): фільтри, пошук, сортування, «Показати ще», кошик, нижній лист фільтрів.
 // Один модуль без бібліотек. Товари вже в HTML — скрипт лише ховає/показує картки атрибутом hidden
 // (DOM не перебудовується; при сортуванні ті самі вузли лише переставляються).
 //
 // Стан — в адресі (history.replaceState), щоб посиланням із фільтрами можна було поділитися:
-//   /catalog/<група|категорія>?status=in_stock,low&max=300&sun=1&shade=1&hardy=1&sort=cheap&q=…
-//   /catalog?cat=a,b — кілька категорій, що не збігаються з групою.
+//   /shop/<група|категорія>?status=in_stock,low&max=300&sun=1&shade=1&hardy=1&sort=cheap&q=…
+//   /shop?cat=a,b — кілька категорій, що не збігаються з групою.
 // Плитки категорій — pushState (кнопка «Назад» повертає попередню категорію).
 import { normalizeSearch } from '../lib/search';
 import { addToCart, getCart, inCart, removeFromCart } from './cart';
@@ -126,7 +126,7 @@ export function initShop() {
 
   const urlOf = (s: State) => {
     const slug = scopeOf(s.cats);
-    const url = new URL(data.scopes[slug]?.path ?? '/catalog', location.origin);
+    const url = new URL(data.scopes[slug]?.path ?? '/shop', location.origin);
     const p = url.searchParams;
     if (slug === 'all' && s.cats.size) p.set('cat', [...s.cats].join(','));
     if (s.status.size) p.set('status', [...s.status].join(','));
@@ -291,7 +291,7 @@ export function initShop() {
     if (crumbs) {
       const items: [string, string][] = [
         ['Головна', '/'],
-        ['Каталог', '/catalog'],
+        ['Магазин', '/shop'],
       ];
       if (s.kind !== 'all') items.push([s.h1, s.path]);
       crumbs.replaceChildren(

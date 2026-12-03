@@ -72,15 +72,15 @@ export const links = {
 // Адреси сторінок. Сторінок, яких ще немає (рослина, кошик, вподобані…), — поки '#'.
 export const routes = {
   home: '/',
-  catalog: '/catalog',
+  catalog: '/shop',
   /**
    * Сторінка каталогу: група (`roslyny`, `dlia-sadu`) або категорія з бази (`kvity`, `nasinnia`…).
-   * Добірки з кількох категорій (`kushchi`, `rozsada`… — див. catalogAliases) — `/catalog?cat=a,b`.
+   * Добірки з кількох категорій (`kushchi`, `rozsada`… — див. catalogAliases) — `/shop?cat=a,b`.
    */
   catalogCategory: (slug: string) => {
-    if (slug === 'all') return '/catalog';
+    if (slug === 'all') return '/shop';
     const alias = catalogAliases[slug];
-    return alias ? `/catalog?cat=${alias.join(',')}` : `/catalog/${slug}`;
+    return alias ? `/shop?cat=${alias.join(',')}` : `/shop/${slug}`;
   },
   plant: (_slug: string) => '#',
   favorites: '#',
@@ -103,7 +103,7 @@ export const homeAnchors = {
 };
 
 /*
- * Каталог (/catalog): групи й категорії. Порядок тут = порядок плиток і фільтрів.
+ * Магазин (/shop): групи й категорії. Порядок тут = порядок плиток і фільтрів.
  * slug — категорія з бази (CRM); назва береться з бази, `short` — коротший підпис плитки на телефоні.
  * icon — назва іконки з components/Icon.astro (Lucide, лінія 1.75; `pot` — власна «горщик»).
  * Нова категорія в CRM — допишіть її в потрібну групу (інакше вона лише в «Усі товари» й
@@ -115,7 +115,7 @@ export interface CatalogCategoryDef {
   icon: string;
 }
 export interface CatalogGroup {
-  slug: string; // адреса /catalog/<slug>
+  slug: string; // адреса /shop/<slug>
   label: string; // підпис групи
   h1: string;
   /** true — рослини (для них є фільтр «Умови»; без фото — «Фото — навесні», ціна «від»). */
@@ -200,7 +200,7 @@ export interface CatalogFilter {
   match?: CatalogFilterRule;
 }
 
-// Колонка «Каталог» у футері — посилання на сторінки каталогу (routes.catalogCategory).
+// Колонка «Магазин» у футері — посилання на сторінки каталогу (routes.catalogCategory).
 // Ці ж slug-и розуміє стара адреса головної `/?category=<slug>`.
 export const footerCatalogFilters: CatalogFilter[] = [
   { slug: 'roslyny', label: 'Рослини', match: { kind: 'plant' } },
