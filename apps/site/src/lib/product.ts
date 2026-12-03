@@ -1,12 +1,12 @@
 // Сторінка товару (/tovar/<slug>): усе, що рахується з даних товару. Специфікація — docs/product.md.
 // Одна сторінка для рослин і товарів для саду; відмінності — через `isPlant` (група «Рослини»).
-import { LOW_STOCK_THRESHOLD } from '@yaremiya/shared/plant-format';
+import { LOW_STOCK_THRESHOLD, tracksStock } from '@yaremiya/shared/plant-format';
 import { business, catalogGroups, relatedLimit, relatedRules, routes } from '../config/site';
 import type { IconName } from '../components/Icon.astro';
 import { isPlantCategory, type Crumb } from './catalog';
 import { plants, season, type Plant } from './data';
 
-export { LOW_STOCK_THRESHOLD };
+export { LOW_STOCK_THRESHOLD, tracksStock };
 
 export type Size = Plant['sizes'][number];
 
@@ -32,8 +32,11 @@ export function perUnit(s: Size | undefined, isPlant: boolean) {
 /** Розмір, вибраний одразу: найменший доступний (як кнопка в магазині), інакше перший. */
 export const defaultSize = (p: Plant) => p.sizes.find((s) => s.id === p.cartSizeId) ?? p.sizes[0];
 
-/** Розмір «Немає»: залишок 0 у товару в наявності (передзамовлення бронюємо без залишку). */
-export const sizeUnavailable = (p: Plant, s: Size) => p.status !== 'preorder' && s.stock <= 0;
+/**
+ * Розмір «Немає»: залишок 0 — лише якщо для товару ведуть залишки (хоч в одного розміру stock > 0).
+ * Усі розміри з 0 у товару «в наявності» — залишки не ведуть, усе доступне. Передзамовлення — без залишку.
+ */
+export const sizeUnavailable = (p: Plant, s: Size) => tracksStock(p.status, p.sizes) && s.stock <= 0;
 
 /* ───── Характеристики (2×2) ───── */
 

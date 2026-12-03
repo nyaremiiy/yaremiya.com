@@ -36,8 +36,10 @@ function initBuy(root: HTMLElement, slug: string, preorder: boolean) {
   const priceEl = $('[data-price]', root);
   const priceSize = $('[data-price-size]', root);
   const per = $('[data-per]', root);
-  const low = $('[data-low]', root);
-  const lowN = $('[data-low-n]', root);
+  const lows = $$('[data-low]', root); // у першому рядку (комп'ютер) і під описом (телефон)
+  const lowNs = $$('[data-low-n]', root);
+  const priceShort = $('[data-price-short]', root);
+  const tracked = root.hasAttribute('data-stock-tracked');
   const qtyEl = $('[data-qty]', root)!;
   const minus = $<HTMLButtonElement>('[data-qty-minus]', root)!;
   const plus = $<HTMLButtonElement>('[data-qty-plus]', root)!;
@@ -62,10 +64,13 @@ function initBuy(root: HTMLElement, slug: string, preorder: boolean) {
     stock: b ? Number(b.dataset.sizeStock) : 0,
     per: b?.dataset.sizePer ?? '',
   });
-  /** Скільки ще можна додати: залишок мінус те, що вже в кошику (передзамовлення — до 99). */
+  /**
+   * Скільки ще можна додати: залишок мінус те, що вже в кошику.
+   * Передзамовлення або залишки не ведуть (у всіх розмірів 0) — до 99.
+   */
   const room = () => {
     const s = info();
-    if (preorder) return 99;
+    if (preorder || !tracked) return 99;
     const have = getCart().find((i) => i.slug === slug && i.sizeId === s.id)?.qty ?? 0;
     return Math.max(0, s.stock - have);
   };
@@ -81,7 +86,9 @@ function initBuy(root: HTMLElement, slug: string, preorder: boolean) {
     add.disabled = soldOut;
     if (preorder) addLabel.textContent = 'Передзамовити';
     else if (soldOut) addLabel.textContent = s.stock > 0 ? 'Уже в кошику весь залишок' : 'Немає в наявності';
-    else addLabel.textContent = s.price != null ? `В кошик · ${s.price * qty} грн` : 'В кошик';
+    // Комп'ютер: сума на кнопці — лише коли кількість > 1 (ціна й так поруч). Телефон — як раніше, завжди.
+    else if (s.price != null && (qty > 1 || !desktop.matches)) addLabel.textContent = `В кошик · ${s.price * qty} грн`;
+    else addLabel.textContent = 'В кошик';
   };
 
   const renderAdded = () => {
@@ -115,11 +122,10 @@ function initBuy(root: HTMLElement, slug: string, preorder: boolean) {
       per.textContent = s.per;
       per.hidden = s.price == null;
     }
-    if (low && lowN) {
-      const show = !preorder && s.stock > 0 && s.stock <= LOW;
-      low.hidden = !show;
-      lowN.textContent = String(s.stock);
-    }
+    const showLow = tracked && s.stock > 0 && s.stock <= LOW;
+    lows.forEach((el) => (el.hidden = !showLow));
+    lowNs.forEach((el) => (el.textContent = String(s.stock)));
+    if (priceShort) priceShort.textContent = s.price != null ? `${s.name} · ${s.per}` : s.name;
     if (barSize) barSize.textContent = s.name;
     if (barPrice) barPrice.textContent = s.price != null ? `${s.price} грн` : 'Ціна навесні';
     if (animate && priceBox && !reduced()) replay(priceBox, 'is-change');
@@ -163,6 +169,7 @@ function initBuy(root: HTMLElement, slug: string, preorder: boolean) {
     renderQty();
     renderAdded();
   });
+  desktop.addEventListener('change', renderQty);
 
   // Липка панель на телефоні: показуємо, коли основної кнопки не видно на екрані
   if (bar && barAdd && 'IntersectionObserver' in window) {

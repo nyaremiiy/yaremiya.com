@@ -247,6 +247,10 @@ const sortOptions = [
 <style>
   /* ───── Верх сторінки ───── */
   .shop-top { padding: 28px 0 32px; }
+  /* Низькі екрани комп'ютера (ноутбук 13″): менший відступ над крихтами */
+  @media (max-height: 820px) and (min-width: 1024px) {
+    .shop-top { padding-top: 18px; }
+  }
   /* :global — пункти крихт перебудовує скрипт при перемиканні категорії */
   .crumbs ol { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; line-height: 20px; color: var(--color-ink-muted); }
   .crumbs :global(li) { display: inline-flex; align-items: center; gap: 6px; }
@@ -510,7 +514,8 @@ const sortOptions = [
   .seo__cols p { font-size: 14px; line-height: 24px; color: var(--color-ink-muted); }
 
   /* ───── Планшет і телефон: фільтри — у нижньому листі ───── */
-  @media (max-width: 1180px) {
+  /* Компактніші плитки — до 1280 px (з 2026-12-03; було до 1180): на ноутбуці 1210 px «Інструменти» вилазили за рамку */
+  @media (max-width: 1280px) {
     .tiles { padding: 20px; }
     .tiles__scroll { gap: 16px; }
     .tiles__group { padding-left: 16px; }

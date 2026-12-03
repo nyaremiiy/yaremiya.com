@@ -21,6 +21,7 @@ import {
   sizeFull,
   sizeName,
   sizeUnavailable,
+  tracksStock,
 } from '../../lib/product';
 
 interface Props {
@@ -34,8 +35,10 @@ const crumbs = productCrumbs(p);
 const photos = p.photos;
 const multi = photos.length > 1;
 const size = defaultSize(p);
-const soldOut = !preorder && p.sizes.length > 0 && p.sizes.every((s) => s.stock <= 0);
-const low = !preorder && size && size.stock > 0 && size.stock <= LOW_STOCK_THRESHOLD ? size.stock : 0;
+// Залишки ведуть, лише якщо хоч в одного розміру stock > 0 (правило з 2026-12-03, див. docs/decisions.md).
+// Інакше розміри доступні, кількість не обмежена, «Залишилось» не показуємо.
+const tracked = tracksStock(p.status, p.sizes);
+const low = tracked && size && size.stock > 0 && size.stock <= LOW_STOCK_THRESHOLD ? size.stock : 0;
 const price = preorder ? null : (size?.price ?? null);
 const specs = productSpecs(p);
 const desc = paragraphs(p.description);
@@ -66,7 +69,7 @@ const t = isPlant
 const addLabel = (pr: number | null) => (pr != null ? `В кошик · ${pr} грн` : 'В кошик');
 const imgSizes = '(max-width: 899px) 100vw, (max-width: 1199px) 50vw, 768px';
 const srcset = (ph: (typeof photos)[number]) => `${ph.src400} 400w, ${ph.src800} 800w, ${ph.src1600} 1600w`;
-const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
+const maxQty = tracked ? Math.max(1, size?.stock ?? 1) : 99;
 ---
 
 <main
@@ -74,6 +77,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   class="product"
   data-product={p.slug}
   data-preorder={preorder ? '' : undefined}
+  data-stock-tracked={tracked ? '' : undefined}
   data-cart-href={routes.cart}
 >
   <div class="container">
@@ -157,7 +161,17 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
       </div>
 
       <div class="pr-info">
-        <a class="pr-cat" href={routes.catalogCategory(p.categorySlug)}>{p.categoryName}</a>
+        <!-- Комп'ютер: категорія, наявність і «Залишилось» — одним рядком -->
+        <div class="pr-toprow">
+          <a class="pr-cat" href={routes.catalogCategory(p.categorySlug)}>{p.categoryName}</a>
+          <span class="pr-status pr-status--top" style={`background:${status.bg};color:${status.fg}`}>
+            <span class="pr-status__dot" style={`background:${status.dot}`}></span>
+            {status.text}
+          </span>
+          <span class="pr-low pr-low--top" data-low hidden={!low}>
+            <Icon name="triangle-alert" size={16} /> Залишилось <span data-low-n>{low}</span> шт.
+          </span>
+        </div>
         <div class="pr-head">
           <h1 class="pr-h1">{p.name}</h1>
           <button class="heart pr-heart pr-heart--head" type="button" aria-pressed="false" aria-label="Додати у вподобані" data-fav={p.slug}>
@@ -167,6 +181,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
         {isPlant && p.latinName && <p class="pr-latin" lang="la">{p.latinName}</p>}
         {p.shortDescription && <p class="pr-lede">{p.shortDescription}</p>}
 
+        <!-- Телефон: наявність — окремим рядком під описом (як раніше) -->
         <div class="pr-badges">
           <span class="pr-status" style={`background:${status.bg};color:${status.fg}`}>
             <span class="pr-status__dot" style={`background:${status.dot}`}></span>
@@ -177,82 +192,89 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
           </span>
         </div>
 
-        {p.sizes.length > 0 && (
-          <div class="pr-sizes">
-            <p class="pr-label" id="pr-sizes-label">{t.sizes}</p>
-            <div class="pr-sizes__list" role="group" aria-labelledby="pr-sizes-label">
-              {p.sizes.map((s) => {
-                const off = sizeUnavailable(p, s);
-                const sp = preorder ? null : s.price;
-                return (
-                  <button
-                    class="size"
-                    type="button"
-                    aria-pressed={String(s.id === size?.id)}
-                    aria-disabled={off ? 'true' : undefined}
-                    data-size-id={s.id}
-                    data-size-name={sizeName(s.pot, isPlant)}
-                    data-size-full={sizeFull(s, isPlant)}
-                    data-size-price={sp ?? ''}
-                    data-size-stock={s.stock}
-                    data-size-per={perUnit(s, isPlant)}
-                  >
-                    <span class="size__name">{sizeName(s.pot, isPlant)}</span>
-                    {s.height && <span class="size__sub">{s.height}</span>}
-                    <span class="size__price">{off ? 'Немає' : sp != null ? `${sp} грн` : 'навесні'}</span>
-                  </button>
-                );
-              })}
+        <!-- Картка покупки: розмір, ціна, кількість, кнопка, «У кошику», плашка передзамовлення -->
+        <div class="buy">
+          {p.sizes.length > 0 && (
+            <div class:list={['pr-sizes', { 'pr-sizes--single': p.sizes.length === 1 }]}>
+              <p class="pr-label" id="pr-sizes-label">{t.sizes}</p>
+              <div class="pr-sizes__list" role="group" aria-labelledby="pr-sizes-label">
+                {p.sizes.map((s) => {
+                  const off = sizeUnavailable(p, s);
+                  const sp = preorder ? null : s.price;
+                  return (
+                    <button
+                      class="size"
+                      type="button"
+                      aria-pressed={String(s.id === size?.id)}
+                      aria-disabled={off ? 'true' : undefined}
+                      data-size-id={s.id}
+                      data-size-name={sizeName(s.pot, isPlant)}
+                      data-size-full={sizeFull(s, isPlant)}
+                      data-size-price={sp ?? ''}
+                      data-size-stock={s.stock}
+                      data-size-per={perUnit(s, isPlant)}
+                    >
+                      <span class="size__name">{sizeName(s.pot, isPlant)}</span>
+                      {s.height && <span class="size__sub">{s.height}</span>}
+                      <span class="size__price">{off ? 'Немає' : sp != null ? `${sp} грн` : 'навесні'}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div class="pr-price" data-price-box>
-          <p class="pr-price__line">
-            <span class:list={['pr-price__sum', { 'pr-price__sum--none': price == null }]} data-price>
-              {price != null ? `${price} грн` : 'Ціна навесні'}
-            </span>
-            {size && <span class="pr-price__size" data-price-size>{sizeFull(size, isPlant)}</span>}
-          </p>
-          <p class="pr-price__per" data-per hidden={price == null}>{perUnit(size, isPlant)}</p>
-        </div>
+          <div class="buy__row">
+            <div class="pr-price" data-price-box>
+              <p class="pr-price__line">
+                <span class:list={['pr-price__sum', { 'pr-price__sum--none': price == null }]} data-price>
+                  {price != null ? `${price} грн` : 'Ціна навесні'}
+                </span>
+                {size && <span class="pr-price__size" data-price-size>{sizeFull(size, isPlant)}</span>}
+              </p>
+              <p class="pr-price__per" data-per hidden={price == null}>{perUnit(size, isPlant)}</p>
+              {size && (
+                <p class="pr-price__short" data-price-short>
+                  {price != null ? `${sizeName(size.pot, isPlant)} · ${perUnit(size, isPlant)}` : sizeName(size.pot, isPlant)}
+                </p>
+              )}
+            </div>
 
-        <div class="pr-buy">
-          <div class="qty" role="group" aria-label="Кількість">
-            <button class="qty__btn" type="button" data-qty-minus aria-label="Зменшити кількість" disabled>
-              <Icon name="minus" size={18} />
+            <div class="qty" role="group" aria-label="Кількість">
+              <button class="qty__btn" type="button" data-qty-minus aria-label="Зменшити кількість" disabled>
+                <Icon name="minus" size={18} />
+              </button>
+              <span class="qty__n" data-qty aria-live="polite" data-max={maxQty}>1</span>
+              <button class="qty__btn" type="button" data-qty-plus aria-label="Збільшити кількість" disabled={maxQty <= 1}>
+                <Icon name="plus" size={18} />
+              </button>
+            </div>
+            <button
+              class:list={['pr-add', { 'pr-add--pre': preorder }]}
+              type="button"
+              data-add
+            >
+              <span class="pr-add__main">
+                <Icon name={preorder ? 'calendar-check' : 'shopping-bag'} size={20} />
+                <span data-add-label>{preorder ? 'Передзамовити' : addLabel(price)}</span>
+              </span>
+              <span class="pr-add__done" aria-hidden="true"><Icon name="check" size={22} /></span>
             </button>
-            <span class="qty__n" data-qty aria-live="polite" data-max={maxQty}>1</span>
-            <button class="qty__btn" type="button" data-qty-plus aria-label="Збільшити кількість" disabled={maxQty <= 1}>
-              <Icon name="plus" size={18} />
-            </button>
           </div>
-          <button
-            class:list={['pr-add', { 'pr-add--pre': preorder }]}
-            type="button"
-            data-add
-            disabled={soldOut}
-          >
-            <span class="pr-add__main">
-              <Icon name={preorder ? 'calendar-check' : 'shopping-bag'} size={20} />
-              <span data-add-label>{soldOut ? 'Немає в наявності' : preorder ? 'Передзамовити' : addLabel(price)}</span>
-            </span>
-            <span class="pr-add__done" aria-hidden="true"><Icon name="check" size={22} /></span>
-          </button>
+
+          <!-- Після додавання: «✓ У кошику: 2 шт. · Горщик 2 л» (заповнює scripts/product.ts) -->
+          <div class="pr-added" role="status" data-added></div>
+
+          {preorder && (
+            <p class="pr-note">
+              <Icon name="info" size={18} />
+              <span>
+                Бронювання безкоштовне. Коли {isPlant ? 'розсада буде готова' : 'товар надійде'}, менеджер повідомить ціну й
+                дату — і тоді вирішите, чи забирати.
+              </span>
+            </p>
+          )}
         </div>
-
-        <!-- Після додавання: «✓ У кошику: 2 шт. · Горщик 2 л» (заповнює scripts/product.ts) -->
-        <div class="pr-added" role="status" data-added></div>
-
-        {preorder && (
-          <p class="pr-note">
-            <Icon name="info" size={18} />
-            <span>
-              Бронювання безкоштовне. Коли {isPlant ? 'розсада буде готова' : 'товар надійде'}, менеджер повідомить ціну й
-              дату — і тоді вирішите, чи забирати.
-            </span>
-          </p>
-        )}
 
         <div class="pr-ask">
           <span class="pr-ask__label">Є питання?</span>
@@ -369,7 +391,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
 </main>
 
 <!-- Липка панель на телефоні: з'являється, коли основна кнопка поза екраном (без JavaScript її немає) -->
-{!soldOut && size && (
+{size && (
   <div class="pr-bar" data-bar hidden>
     <div class="pr-bar__info">
       <span class="pr-bar__size" data-bar-size>{sizeName(size.pot, isPlant)}</span>
@@ -401,12 +423,18 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   .crumbs [aria-current] { font-weight: 600; color: var(--color-ink); }
 
   /* ───── Перший екран: галерея + інформація ───── */
+  /* Комп'ютер: фото квадратне, але не вище за екран (1440×900 — до 620 px, 1210×650 — ≈ 450 px),
+     інформація займає решту. svh — з запасним варіантом vh для старих браузерів. */
   .pr-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 520px;
-    gap: 56px;
+    grid-template-columns: min(620px, 52%, calc(100vh - 200px)) minmax(0, 1fr);
+    gap: 48px;
     align-items: start;
     margin-top: 24px;
+    --gap: 18px;
+  }
+  @supports (height: 100svh) {
+    .pr-top { grid-template-columns: min(620px, 52%, calc(100svh - 200px)) minmax(0, 1fr); }
   }
 
   .gallery { position: sticky; top: 24px; }
@@ -514,7 +542,9 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   .pr-heart--photo { display: none; }
 
   /* ───── Інформація ───── */
+  .pr-toprow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
   .pr-cat {
+    margin-right: 2px;
     font-size: 12px;
     line-height: 16px;
     font-weight: 700;
@@ -524,12 +554,13 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   }
   .pr-cat:hover { text-decoration: underline; text-underline-offset: 3px; }
   .pr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 10px; }
-  .pr-h1 { font-size: 38px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
-  .pr-head .pr-heart { flex: none; margin-top: 2px; }
-  .pr-latin { margin-top: 8px; font-size: 15px; font-style: italic; color: #626e5f; }
-  .pr-lede { margin-top: 12px; font-size: 16px; line-height: 26px; color: var(--color-ink-muted); }
+  .pr-h1 { font-size: clamp(28px, 2.5vw, 36px); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+  .pr-head .pr-heart { flex: none; width: 44px; height: 44px; }
+  .pr-latin { margin-top: 4px; font-size: 14px; font-style: italic; color: #626e5f; }
+  .pr-lede { margin-top: 10px; font-size: 15px; line-height: 24px; color: var(--color-ink-muted); }
 
-  .pr-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 20px; }
+  /* Бейдж окремим рядком — лише на телефоні; на комп'ютері він у першому рядку */
+  .pr-badges { display: none; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 20px; }
   .pr-status {
     display: inline-flex;
     align-items: center;
@@ -540,6 +571,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
     font-weight: 600;
   }
   .pr-status__dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pr-status--top { padding: 5px 11px; font-size: 12px; }
   .pr-low { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #7a4f0e; }
   .pr-low[hidden] { display: none; }
 
@@ -550,14 +582,25 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
-  .pr-sizes { margin-top: 24px; }
-  .pr-sizes__list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .buy {
+    margin-top: var(--gap);
+    padding: 16px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+  }
+  .buy__row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .pr-sizes + .buy__row { margin-top: 14px; }
+  /* Один розмір — вибирати нічого; назва розміру є під ціною */
+  .pr-sizes--single { display: none; }
+  .pr-sizes--single + .buy__row { margin-top: 0; }
+  .pr-sizes__list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
   .size {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    min-width: 128px;
-    padding: 12px 14px;
+    min-width: 112px;
+    padding: 9px 14px;
     border-radius: 14px;
     background: #fff;
     box-shadow: inset 0 0 0 1px var(--color-border);
@@ -567,19 +610,19 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   .size:hover { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); }
   .size__name { font-size: 15px; line-height: 20px; font-weight: 700; }
   .size__sub { font-size: 12px; line-height: 16px; color: var(--color-ink-muted); }
-  .size__price { margin-top: 8px; font-size: 14px; line-height: 18px; font-weight: 700; }
+  .size__price { margin-top: 4px; font-size: 14px; line-height: 18px; font-weight: 700; }
   .size[aria-pressed='true'] { background: var(--color-forest); color: #fff; box-shadow: none; }
   .size[aria-pressed='true'] .size__sub { color: var(--color-ink-on-dark); }
   .size[aria-disabled='true'] { background: #eef1ec; color: #8a9487; box-shadow: none; cursor: not-allowed; }
   .size[aria-disabled='true'] .size__sub { color: inherit; }
 
-  .pr-price { margin-top: 24px; }
+  .pr-price { flex: none; min-width: 0; }
   .pr-price__line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-  .pr-price__sum { font-size: 36px; line-height: 42px; font-weight: 700; white-space: nowrap; }
-  .pr-price__sum--none { font-size: 26px; line-height: 32px; }
-  .pr-price__size { font-size: 14px; color: var(--color-ink-muted); }
-  .pr-price__per { margin-top: 2px; font-size: 13px; color: var(--color-ink-muted); }
-  .pr-price__per[hidden] { display: none; }
+  .pr-price__sum { font-size: 30px; line-height: 34px; font-weight: 700; white-space: nowrap; }
+  .pr-price__sum--none { font-size: 22px; line-height: 28px; }
+  /* Комп'ютер: під ціною дрібно «Горщик 0,5 л · за шт.»; телефон — як раніше (розмір поруч, «за шт.» нижче) */
+  .pr-price__size, .pr-price__per { display: none; }
+  .pr-price__short { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--color-ink-muted); white-space: nowrap; }
   @media (prefers-reduced-motion: no-preference) {
     .pr-price:global(.is-change) .pr-price__line { animation: pr-fade 0.25s ease-out; }
   }
@@ -587,12 +630,11 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
     from { opacity: 0.2; }
   }
 
-  .pr-buy { display: flex; gap: 12px; margin-top: 20px; }
   .qty {
     flex: none;
     display: flex;
     align-items: center;
-    height: 56px;
+    height: 52px;
     border-radius: 999px;
     background: #fff;
     box-shadow: inset 0 0 0 1px var(--color-border);
@@ -602,9 +644,9 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   .qty__n { min-width: 28px; text-align: center; font-size: 16px; font-weight: 700; }
 
   .pr-add {
-    flex: 1;
+    flex: 1 1 180px;
     display: inline-grid;
-    height: 56px;
+    height: 52px;
     padding: 0 20px;
     border-radius: 999px;
     background: var(--color-brand-strong);
@@ -664,7 +706,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   }
   .pr-note :global(svg) { flex: none; margin-top: 1px; color: var(--color-ink); }
 
-  .pr-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .pr-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: var(--gap); }
   .pr-ask__label { font-size: 14px; color: var(--color-ink-muted); margin-right: 2px; }
   .pill {
     display: inline-flex;
@@ -686,7 +728,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 18px 20px;
-    margin-top: 20px;
+    margin-top: var(--gap);
     padding: 20px;
     border-radius: 20px;
     background: #fff;
@@ -718,7 +760,7 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   .ship {
     display: grid;
     gap: 10px;
-    margin-top: 20px;
+    margin-top: var(--gap);
     padding: 18px 20px;
     border-radius: 18px;
     background: var(--color-surface-300);
@@ -787,10 +829,19 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
   .pr-bar { display: none; }
 
   /* ───── Планшет ───── */
-  @media (max-width: 1199px) {
+  @media (max-width: 1023px) {
     .pr-top { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px; }
+  }
+  @media (max-width: 1199px) {
     .pr-details__grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; }
     .minis { gap: 14px; }
+  }
+
+  /* ───── Низькі екрани комп'ютера (ноутбук 13″: ≈ 1210×650) ───── */
+  @media (max-height: 820px) and (min-width: 1024px) {
+    .product { padding-top: 14px; }
+    .pr-top { margin-top: 14px; --gap: 14px; }
+    .pr-head { margin-top: 8px; }
   }
 
   /* ───── Телефон і вузький планшет ───── */
@@ -817,10 +868,28 @@ const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
     .pr-heart--head { display: none; }
 
     .pr-info { padding-top: 22px; }
+    .pr-status--top, .pr-low--top { display: none; }
+    .pr-low--top[hidden] { display: none; }
+    .pr-badges { display: flex; }
+    .pr-head .pr-heart { width: 48px; height: 48px; }
+    .pr-latin { margin-top: 8px; font-size: 15px; }
+    .pr-lede { margin-top: 12px; font-size: 16px; line-height: 26px; }
+    .buy { margin-top: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+    .pr-sizes { margin-top: 24px; }
+    .pr-sizes--single { display: block; }
+    .pr-sizes__list { margin-top: 12px; }
+    .buy__row, .pr-sizes + .buy__row, .pr-sizes--single + .buy__row { margin-top: 24px; gap: 20px 12px; }
+    .pr-price { flex: 1 0 100%; }
+    .pr-price__size { display: inline; font-size: 14px; color: var(--color-ink-muted); }
+    .pr-price__per { display: block; margin-top: 2px; font-size: 13px; color: var(--color-ink-muted); }
+    .pr-price__per[hidden], .pr-price__short { display: none; }
+    .qty { height: 56px; }
+    .pr-add { height: 56px; flex: 1 1 0; }
     .pr-h1 { font-size: 28px; line-height: 34px; }
     .pr-head { margin-top: 8px; }
     .pr-sizes__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
     .size { min-width: 0; padding: 10px 12px; }
+    .size__price { margin-top: 8px; }
     .pr-price__sum { font-size: 30px; line-height: 36px; }
     .pr-price__sum--none { font-size: 24px; }
     .pr-add { padding: 0 14px; }

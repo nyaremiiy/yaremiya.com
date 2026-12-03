@@ -216,6 +216,15 @@ const nav = [
     background: var(--color-surface-100);
   }
   .header--light .header__logo img { height: 42px; }
+  /* Ноутбук 1181–1280 px: пункти меню в один рядок, ближче один до одного */
+  @media (min-width: 1181px) and (max-width: 1280px) {
+    .header__menu { gap: 20px; }
+  }
+  /* Низькі екрани комп'ютера (ноутбук 13″ ≈ 1210×650): компактніша світла шапка — більше місця для вмісту */
+  @media (max-height: 820px) and (min-width: 1024px) {
+    .header--light { padding-top: 12px; padding-bottom: 12px; }
+    .header--light .header__logo img { height: 38px; }
+  }
   .header--light .header__menu a { color: var(--color-ink); }
   .header--light .header__menu a:hover { border-color: var(--color-brand-strong); }
   .header--light .header__menu a[aria-current='page'] {
