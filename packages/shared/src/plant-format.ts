@@ -44,6 +44,15 @@ export function priceRangeLabel(sizes: SizeLike[]): string {
   return min === max ? `${min} грн` : `${min}–${max} грн`;
 }
 
+/**
+ * Чи ведуть залишки для товару (правило з 2026-12-03): так, якщо хоч в одного розміру stock > 0.
+ * Усі розміри з 0 при статусі «В наявності» / «Закінчується» — залишки не ведуть: розміри доступні,
+ * кількість не обмежуємо, «Залишилось N шт.» не показуємо. Передзамовлення — залишки не потрібні.
+ */
+export function tracksStock(status: PlantStatus, sizes: SizeLike[]): boolean {
+  return status !== "preorder" && sizes.some((s) => s.stock > 0);
+}
+
 export function totalStock(sizes: SizeLike[]): number {
   return sizes.reduce((sum, s) => sum + s.stock, 0);
 }
