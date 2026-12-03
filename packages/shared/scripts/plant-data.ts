@@ -3,7 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { getDb } from "../src/db/client";
-import { auditLog, categories, plantPhotos, plantSizes, plants, type PlantStatus } from "../src/db/schema";
+import { auditLog, categories, plantPhotos, plantSizes, plants, type PlantSpec, type PlantStatus } from "../src/db/schema";
 import { savePlantPhoto } from "../src/media";
 
 export type PlantInput = {
@@ -19,9 +19,12 @@ export type PlantInput = {
   archived?: boolean;
   seasonMonths?: number[];
   conditions?: { sun?: boolean; partShade?: boolean; hardy?: boolean };
+  specs?: PlantSpec[];
   sizes: { pot: string; height?: string; price: number | null; unit?: string | null; stock: number }[];
-  /** Шлях до файлу фото на диску. */
+  /** Шлях до файлу фото на диску (головне). */
   photoFile?: string;
+  /** Додаткові фото (галерея на сторінці товару). */
+  morePhotos?: string[];
   sort?: number;
 };
 
@@ -53,6 +56,7 @@ export async function createPlantIfMissing(input: PlantInput, via: string): Prom
       archivedAt: input.archived ? new Date() : null,
       seasonMonths: input.seasonMonths ?? [],
       conditions: input.conditions ?? {},
+      specs: input.specs ?? [],
       sort: input.sort ?? 0,
     })
     .returning({ id: plants.id });
@@ -69,18 +73,22 @@ export async function createPlantIfMissing(input: PlantInput, via: string): Prom
     })),
   );
 
-  if (input.photoFile) {
-    const saved = await savePlantPhoto(plant.id, await readFile(input.photoFile));
-    await db.insert(plantPhotos).values({
-      plantId: plant.id,
-      fileKey: saved.fileKey,
-      alt: input.name,
-      width: saved.width,
-      height: saved.height,
-      sort: 0,
-    });
-  }
+  const files = [input.photoFile, ...(input.morePhotos ?? [])].filter((f): f is string => Boolean(f));
+  for (const [i, file] of files.entries()) await addPhoto(plant.id, file, input.name, i);
 
   await db.insert(auditLog).values({ action: "plant_created", target: input.name, details: { plantId: plant.id, via } });
   return true;
+}
+
+/** Додати фото до рослини (обробка — як у CRM). */
+export async function addPhoto(plantId: number, file: string, alt: string, sort: number) {
+  const saved = await savePlantPhoto(plantId, await readFile(file));
+  await getDb().insert(plantPhotos).values({
+    plantId,
+    fileKey: saved.fileKey,
+    alt,
+    width: saved.width,
+    height: saved.height,
+    sort,
+  });
 }

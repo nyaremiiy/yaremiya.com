@@ -38,6 +38,7 @@
 - Сторінки збираються файлами (`shop/kvity.html`), адреси — без слеша в кінці (див. `deploy.md`).
 - **Фільтри — в адресі** через `history.replaceState`: `?status=in_stock,low&max=300&sun=1&shade=1&hardy=1&sort=cheap&q=…`; кілька категорій, що не збігаються з групою, — `/shop?cat=a,b`. Набір категорій, що збігається з групою чи однією категорією, — відповідна адреса (`/shop/roslyny`, `/shop/kvity`).
 - **Плитки категорій** — звичайні `<a href>`. З JS — миттєво: `pushState` + оновлення H1, `title`, description, canonical, крихт, опису, SEO-тексту, лічильника. «Назад» повертає попередню категорію.
+- Картки товарів ведуть на сторінку товару `/tovar/<slug>` (з 2026-12-03, див. `product.md`).
 - `routes.catalogCategory(slug)`: `all` → `/shop`, група/категорія → `/shop/<slug>`, добірки `catalogAliases` (`kushchi`, `rozsada`, `instrumenty-sitky`) → `/shop?cat=…`. Старі адреси `/?category=…` працюють як раніше (фільтр на головній).
 
 ## 2. Категорії й групи

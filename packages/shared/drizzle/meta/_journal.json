@@ -15,6 +15,13 @@
       "when": 1795722820239,
       "tag": "0001_plants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796301675530,
+      "tag": "0002_product_page",
+      "breakpoints": true
     }
   ]
 }

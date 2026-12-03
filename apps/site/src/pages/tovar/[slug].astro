@@ -1,0 +1,60 @@
+---
+// /tovar/<slug> — сторінка товару (рослини й товари для саду). Специфікація — docs/product.md.
+// Будуються лише показані на сайті товари (is_visible, не в архіві) — сховані після перезбирання дають 404.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import ProductPage from '../../components/product/ProductPage.astro';
+import { plants, type Plant } from '../../lib/data';
+import { productCrumbs, productDescription, productTitle } from '../../lib/product';
+import { productJsonLd } from '../../lib/seo';
+import { routes } from '../../config/site';
+
+export function getStaticPaths() {
+  return plants.map((plant) => ({ params: { slug: plant.slug }, props: { plant } }));
+}
+
+interface Props {
+  plant: Plant;
+}
+const { plant } = Astro.props;
+const path = routes.plant(plant.slug);
+const title = productTitle(plant);
+const description = productDescription(plant);
+const jsonLd = productJsonLd({ plant, path, title, description, crumbs: productCrumbs(plant) });
+// Головне фото — LCP: preload з тими самими srcset/sizes, що й у галереї.
+const first = plant.photo;
+const preloadImage = first
+  ? {
+      srcset: `${first.src400} 400w, ${first.src800} 800w, ${first.src1600} 1600w`,
+      sizes: '(max-width: 899px) 100vw, (max-width: 1199px) 50vw, 768px',
+      type: 'image/webp',
+    }
+  : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={path}
+  ogImage={first ? `/og/tovar/${plant.slug}.jpg` : '/og/shop.jpg'}
+  ogImageAlt={first ? plant.name : 'ЯРЕМІЯ — рослини й усе для саду'}
+  jsonLd={jsonLd}
+  preloadImage={preloadImage}
+>
+  <Header variant="light" current="catalog" />
+  <ProductPage plant={plant} />
+  <Footer home={false} compact />
+</BaseLayout>
+
+<script>
+  import { initFavorites } from '../../scripts/favorites';
+  import { initProduct } from '../../scripts/product';
+  import { initForms } from '../../scripts/forms';
+  import { initMotion } from '../../scripts/motion';
+  initFavorites();
+  initProduct();
+  initForms();
+  if (document.readyState === 'complete') initMotion();
+  else addEventListener('load', () => initMotion(), { once: true });
+</script>
