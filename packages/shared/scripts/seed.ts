@@ -7,13 +7,13 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { sql } from "drizzle-orm";
-import { auditLog, users, type Role } from "../src/db/schema";
+import { count, eq, sql } from "drizzle-orm";
+import { auditLog, plantPhotos, plantSizes, plants, users, type Role } from "../src/db/schema";
 import { closeDb, getDb } from "../src/db/client";
 import { hashPassword } from "../src/users";
 import path from "node:path";
 import { isProduction, repoRoot, requireEnv, errorText } from "./env";
-import { createPlantIfMissing, type PlantInput } from "./plant-data";
+import { addPhoto, createPlantIfMissing, type PlantInput } from "./plant-data";
 import { ensureCategories } from "../src/categories";
 
 if (isProduction) {
@@ -31,19 +31,60 @@ const DEMO: { login: string; name: string; role: Role; isActive: boolean }[] = [
 const photo = (file: string) => path.join(repoRoot, "apps/site/src/assets/images/plants", file);
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
+/* Тексти сторінки товару (як у макеті «Товар — рослина» і «Товар — для саду»). */
+const LAVENDER_PAGE = {
+  shortDescription: "Компактний ароматний кущ із темно-фіолетовими суцвіттями — для бордюрів, клумб і доріжок.",
+  description:
+    "Хідкот — один із найулюбленіших сортів англійської лаванди. Кущик компактний і охайний, а суцвіття насиченого фіолетового кольору тримаються все літо й наповнюють сад ароматом.\n\n" +
+    "Лаванда гарна в бордюрах, уздовж доріжок, на альпійських гірках і у великих вазонах. Її люблять бджоли й метелики, а зрізані суцвіття можна сушити для саше й букетів.",
+  care:
+    "Світло: Повне сонце — що більше, то рясніше цвітіння.\n" +
+    "Полив: Помірний, лише коли ґрунт просохне. Не терпить застою води.\n" +
+    "Ґрунт: Легкий, добре дренований; на важких ґрунтах додайте піску чи гравію.\n" +
+    "Обрізка: Після цвітіння зріжте суцвіття, навесні злегка підформуйте кущ.\n" +
+    "Зимівля: Добре зимує на Львівщині; у малосніжну зиму молоді кущі можна присипати мульчею.",
+  specs: [
+    { label: "Світло", value: "повне сонце" },
+    { label: "Зимує", value: "без укриття" },
+    { label: "Дорослий кущ", value: "40–60 см" },
+    { label: "Цвітіння", value: "червень – серпень" },
+  ],
+};
+
+const FERTILIZER_PAGE = {
+  shortDescription: "Гранульоване добриво тривалої дії: густа зелень без пожовтіння й рівний приріст за сезон.",
+  description:
+    "Збалансоване добриво для вічнозелених рослин: азот — для густої зелені, калій і магній — щоб хвоя й листя не жовтіли, мікроелементи — для здорового росту.\n\n" +
+    "Гранули розчиняються поступово, тому одного внесення вистачає на 2–3 місяці. Підходить для рослин у ґрунті й у великих горщиках.",
+  care:
+    "Коли: Перше внесення — у квітні, повторне — у червні. Після середини серпня не підживлюйте, щоб рослини встигли підготуватися до зими.\n" +
+    "Скільки: 30–40 г під дорослий кущ, 15–20 г під молоду рослину або на 1 метр живоплоту.\n" +
+    "Як: Розсипте гранули по колу під кроною, злегка загорніть у ґрунт і полийте.\n" +
+    "Зберігання: У сухому місці, щільно закритим, подалі від дітей і тварин.",
+  specs: [
+    { label: "Для рослин", value: "самшит, туя, ялівець, лаванда" },
+    { label: "Коли вносити", value: "квітень – серпень" },
+    { label: "Норма", value: "30–40 г під кущ" },
+    { label: "Діє", value: "до 3 місяців" },
+  ],
+};
+
+const FERTILIZER_SIZES = [
+  { pot: "1 кг", height: "на 25–30 кущів", price: 180, stock: 20 },
+  { pot: "3 кг", height: "на 80–90 кущів", price: 450, stock: 8 },
+];
+
 const DEMO_PLANTS: PlantInput[] = [
   {
     slug: "lavanda-vuzkolysta-khidkot", name: "Лаванда вузьколиста Хідкот", latinName: "Lavandula angustifolia ‘Hidcote’",
-    categorySlug: "dekoratyvni-kushchi", shortDescription: "Темно-фіолетові суцвіття, висота 10–15 см",
-    description: "Хідкот — один із найулюбленіших сортів англійської лаванди. Кущик компактний і охайний, а суцвіття насиченого фіолетового кольору тримаються все літо.",
-    care: "Повне сонце, помірний полив без застою води, легкий дренований ґрунт. Після цвітіння зрізати суцвіття.",
+    categorySlug: "dekoratyvni-kushchi", ...LAVENDER_PAGE,
     status: "in_stock", isVisible: true, seasonMonths: range(3, 9), conditions: { sun: true, hardy: true },
     sizes: [
       { pot: "0,5 л", height: "10–15 см", price: 90, stock: 30 },
       { pot: "2 л", height: "25–30 см", price: 180, stock: 12 },
       { pot: "3 л", height: "30–40 см", price: 250, stock: 4 },
     ],
-    photoFile: photo("lavender-bush.jpg"), sort: 1,
+    photoFile: photo("lavender-bush.jpg"), morePhotos: [photo("lavender-sapling.jpg")], sort: 1,
   },
   {
     slug: "lavanda-vuzkolysta-manstead", name: "Лаванда вузьколиста Манстед", categorySlug: "dekoratyvni-kushchi",
@@ -124,7 +165,11 @@ const DEMO_GOODS: PlantInput[] = [
   good("nasinnia-tomatu-cherri", "Насіння томату черрі", "nasinnia", "Пакет 0,1 г · для теплиці й відкритого ґрунту", 25, 6),
   good("nasinnia-ohirka-dlia-teplytsi", "Насіння огірка для теплиці", "nasinnia", "Пакет 10 шт · самозапильний гібрид", 35, 14),
   good("nasinnia-petunii-sumish", "Насіння петунії, суміш", "nasinnia", "Пакет 10 драже · яскраві кольори", 30, 18),
-  good("dobryvo-dlia-khvoinykh-i-samshytu", "Добриво для хвойних і самшиту", "dobryva", "Гранули 1 кг · на сезон для 10–15 кущів", 180, 3),
+  {
+    ...good("dobryvo-dlia-khvoinykh-i-samshytu", "Добриво для хвойних і самшиту", "dobryva", "", 180, 3),
+    ...FERTILIZER_PAGE,
+    sizes: FERTILIZER_SIZES,
+  },
   good("kompleksne-dobryvo-dlia-kvitiv", "Комплексне добриво для квітів", "dobryva", "Рідке, 1 л · для клумб і вазонів", 140, 15),
   good("kora-sosnova-mulcha", "Кора соснова — мульча", "dobryva", "Мішок 60 л · фракція 2–4 см", 190, 16, "low"),
   good("hrunt-dlia-rozsady", "Ґрунт для розсади", "dobryva", "Мішок 20 л · легкий, з перлітом", 120, 21),
@@ -168,6 +213,31 @@ try {
   for (const plant of [...DEMO_PLANTS, ...DEMO_GOODS]) {
     const ok = await createPlantIfMissing(plant, "seed");
     console.log(`${ok ? "✓" : "·"} рослина «${plant.name}»${ok ? "" : " — уже є"}`);
+  }
+  // Сторінка товару (з 2026-12-03): у базі, створеній раніше, дописуємо тексти, характеристики й друге фото
+  // лаванди та добрива — лише якщо характеристик ще немає (нічого, заповненого вручну, не перезаписуємо).
+  // Добриву — ще й фасування 1 кг / 3 кг замість демо-розміру «1 шт».
+  for (const [slug, page, extraPhoto, newSizes] of [
+    ["lavanda-vuzkolysta-khidkot", LAVENDER_PAGE, photo("lavender-sapling.jpg"), null],
+    ["dobryvo-dlia-khvoinykh-i-samshytu", FERTILIZER_PAGE, null, FERTILIZER_SIZES],
+  ] as const) {
+    const [row] = await db
+      .select({ id: plants.id, name: plants.name, specs: plants.specs })
+      .from(plants)
+      .where(eq(plants.slug, slug))
+      .limit(1);
+    if (!row || row.specs.length) continue;
+    await db.update(plants).set({ ...page, specs: [...page.specs] }).where(eq(plants.id, row.id));
+    const [{ n }] = await db.select({ n: count() }).from(plantPhotos).where(eq(plantPhotos.plantId, row.id));
+    if (extraPhoto && n < 2) await addPhoto(row.id, extraPhoto, row.name, n);
+    if (newSizes) {
+      const old = await db.select({ pot: plantSizes.pot }).from(plantSizes).where(eq(plantSizes.plantId, row.id));
+      if (old.length === 1 && old[0].pot === "1 шт") {
+        await db.delete(plantSizes).where(eq(plantSizes.plantId, row.id));
+        await db.insert(plantSizes).values(newSizes.map((x, i) => ({ ...x, plantId: row.id, sort: i })));
+      }
+    }
+    console.log(`✓ сторінка товару «${row.name}» — тексти й характеристики`);
   }
   console.log("Демо-дані готові.");
 } catch (err) {

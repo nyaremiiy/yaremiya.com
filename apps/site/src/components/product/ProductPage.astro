@@ -1,0 +1,922 @@
+---
+// Сторінка товару (/tovar/<slug>) — вміст <main>. Специфікація — docs/product.md.
+// Усі тексти, ціни, характеристики й догляд — у HTML із сервера; scripts/product.ts лише оживляє
+// вибір розміру, кількість, кошик, галерею, акордеони й липку панель на телефоні.
+import Icon from '../Icon.astro';
+import Decor from '../Decor.astro';
+import MiniCard from './MiniCard.astro';
+import { business, links, routes } from '../../config/site';
+import { isPlantCategory } from '../../lib/catalog';
+import { statuses, type Plant } from '../../lib/data';
+import {
+  LOW_STOCK_THRESHOLD,
+  careItems,
+  defaultSize,
+  paragraphs,
+  perUnit,
+  productCrumbs,
+  productSpecs,
+  relatedFor,
+  similarFor,
+  sizeFull,
+  sizeName,
+  sizeUnavailable,
+} from '../../lib/product';
+
+interface Props {
+  plant: Plant;
+}
+const { plant: p } = Astro.props;
+const isPlant = isPlantCategory(p.categorySlug);
+const preorder = p.status === 'preorder';
+const status = statuses[p.status];
+const crumbs = productCrumbs(p);
+const photos = p.photos;
+const multi = photos.length > 1;
+const size = defaultSize(p);
+const soldOut = !preorder && p.sizes.length > 0 && p.sizes.every((s) => s.stock <= 0);
+const low = !preorder && size && size.stock > 0 && size.stock <= LOW_STOCK_THRESHOLD ? size.stock : 0;
+const price = preorder ? null : (size?.price ?? null);
+const specs = productSpecs(p);
+const desc = paragraphs(p.description);
+const care = careItems(p.care);
+const related = relatedFor(p);
+const similar = similarFor(p);
+const { manager } = business.phones;
+const pickup = `${business.village}, ${business.street}`;
+
+const t = isPlant
+  ? {
+      sizes: 'Розмір',
+      care: 'Догляд',
+      related: 'Знадобиться для догляду',
+      relatedSub: 'Те, що ми самі радимо до цієї рослини',
+      relatedHref: routes.catalogCategory('dlia-sadu'),
+      similar: 'Схожі рослини',
+    }
+  : {
+      sizes: 'Фасування',
+      care: 'Як використовувати',
+      related: 'Для яких рослин',
+      relatedSub: 'Вирощуємо самі — можна замовити разом',
+      relatedHref: routes.catalogCategory('roslyny'),
+      similar: 'Схожі товари',
+    };
+
+const addLabel = (pr: number | null) => (pr != null ? `В кошик · ${pr} грн` : 'В кошик');
+const imgSizes = '(max-width: 899px) 100vw, (max-width: 1199px) 50vw, 768px';
+const srcset = (ph: (typeof photos)[number]) => `${ph.src400} 400w, ${ph.src800} 800w, ${ph.src1600} 1600w`;
+const maxQty = preorder ? 99 : Math.max(1, size?.stock ?? 1);
+---
+
+<main
+  id="main"
+  class="product"
+  data-product={p.slug}
+  data-preorder={preorder ? '' : undefined}
+  data-cart-href={routes.cart}
+>
+  <div class="container">
+    <nav class="crumbs" aria-label="Хлібні крихти">
+      <ol>
+        {crumbs.map((c, i) => (
+          <li>{i < crumbs.length - 1 ? <a href={c.href}>{c.name}</a> : <span aria-current="page">{c.name}</span>}</li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="pr-top">
+      <!-- Галерея: без JavaScript — стрічка з прокруткою (scroll-snap); з JavaScript на комп'ютері — фото змінюються проявленням -->
+      <div class="gallery" data-gallery data-count={photos.length}>
+        <div class="gallery__frame">
+          {photos.length ? (
+            <ul
+              class="gallery__track"
+              data-track
+              tabindex={multi ? 0 : undefined}
+              aria-label={multi ? `Фото товару, ${photos.length} шт. Гортайте стрілками ← →` : undefined}
+            >
+              {photos.map((ph, i) => (
+                <li class:list={['gallery__slide', { 'is-active': i === 0 }]} data-slide={i}>
+                  <img
+                    src={ph.src800}
+                    srcset={srcset(ph)}
+                    sizes={imgSizes}
+                    width={ph.width}
+                    height={ph.height}
+                    alt={i === 0 ? ph.alt : `${ph.alt} — фото ${i + 1}`}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    fetchpriority={i === 0 ? 'high' : 'low'}
+                    decoding={i === 0 ? undefined : 'async'}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div class="gallery__empty">
+              <Icon name={isPlant ? 'sprout' : 'package'} size={56} />
+              <span>{isPlant ? 'Фото — навесні' : 'Фото товару — скоро'}</span>
+            </div>
+          )}
+
+          {multi && (
+            <>
+              <button class="gallery__arrow gallery__arrow--prev" type="button" data-prev aria-label="Попереднє фото" hidden>
+                <Icon name="chevron-left" size={22} />
+              </button>
+              <button class="gallery__arrow gallery__arrow--next" type="button" data-next aria-label="Наступне фото" hidden>
+                <Icon name="chevron-right" size={22} />
+              </button>
+              <span class="gallery__counter" aria-hidden="true"><span data-counter>1</span> / {photos.length}</span>
+              <span class="gallery__dots" aria-hidden="true">
+                {photos.map((_, i) => <span class:list={['gallery__dot', { 'is-active': i === 0 }]} data-dot={i} />)}
+              </span>
+            </>
+          )}
+
+          <button class="heart pr-heart pr-heart--photo" type="button" aria-pressed="false" aria-label="Додати у вподобані" data-fav={p.slug}>
+            <Icon name="heart" size={20} />
+          </button>
+        </div>
+
+        {multi && (
+          <div class="gallery__thumbs" data-thumbs>
+            {photos.map((ph, i) => (
+              <button
+                class="gallery__thumb"
+                type="button"
+                data-thumb={i}
+                aria-label={`Фото ${i + 1} з ${photos.length}`}
+                aria-current={i === 0 ? 'true' : undefined}
+              >
+                <img src={ph.src400} width="88" height="88" alt="" loading="lazy" decoding="async" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div class="pr-info">
+        <a class="pr-cat" href={routes.catalogCategory(p.categorySlug)}>{p.categoryName}</a>
+        <div class="pr-head">
+          <h1 class="pr-h1">{p.name}</h1>
+          <button class="heart pr-heart pr-heart--head" type="button" aria-pressed="false" aria-label="Додати у вподобані" data-fav={p.slug}>
+            <Icon name="heart" size={20} />
+          </button>
+        </div>
+        {isPlant && p.latinName && <p class="pr-latin" lang="la">{p.latinName}</p>}
+        {p.shortDescription && <p class="pr-lede">{p.shortDescription}</p>}
+
+        <div class="pr-badges">
+          <span class="pr-status" style={`background:${status.bg};color:${status.fg}`}>
+            <span class="pr-status__dot" style={`background:${status.dot}`}></span>
+            {status.text}
+          </span>
+          <span class="pr-low" data-low hidden={!low}>
+            <Icon name="triangle-alert" size={16} /> Залишилось <span data-low-n>{low}</span> шт.
+          </span>
+        </div>
+
+        {p.sizes.length > 0 && (
+          <div class="pr-sizes">
+            <p class="pr-label" id="pr-sizes-label">{t.sizes}</p>
+            <div class="pr-sizes__list" role="group" aria-labelledby="pr-sizes-label">
+              {p.sizes.map((s) => {
+                const off = sizeUnavailable(p, s);
+                const sp = preorder ? null : s.price;
+                return (
+                  <button
+                    class="size"
+                    type="button"
+                    aria-pressed={String(s.id === size?.id)}
+                    aria-disabled={off ? 'true' : undefined}
+                    data-size-id={s.id}
+                    data-size-name={sizeName(s.pot, isPlant)}
+                    data-size-full={sizeFull(s, isPlant)}
+                    data-size-price={sp ?? ''}
+                    data-size-stock={s.stock}
+                    data-size-per={perUnit(s, isPlant)}
+                  >
+                    <span class="size__name">{sizeName(s.pot, isPlant)}</span>
+                    {s.height && <span class="size__sub">{s.height}</span>}
+                    <span class="size__price">{off ? 'Немає' : sp != null ? `${sp} грн` : 'навесні'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div class="pr-price" data-price-box>
+          <p class="pr-price__line">
+            <span class:list={['pr-price__sum', { 'pr-price__sum--none': price == null }]} data-price>
+              {price != null ? `${price} грн` : 'Ціна навесні'}
+            </span>
+            {size && <span class="pr-price__size" data-price-size>{sizeFull(size, isPlant)}</span>}
+          </p>
+          <p class="pr-price__per" data-per hidden={price == null}>{perUnit(size, isPlant)}</p>
+        </div>
+
+        <div class="pr-buy">
+          <div class="qty" role="group" aria-label="Кількість">
+            <button class="qty__btn" type="button" data-qty-minus aria-label="Зменшити кількість" disabled>
+              <Icon name="minus" size={18} />
+            </button>
+            <span class="qty__n" data-qty aria-live="polite" data-max={maxQty}>1</span>
+            <button class="qty__btn" type="button" data-qty-plus aria-label="Збільшити кількість" disabled={maxQty <= 1}>
+              <Icon name="plus" size={18} />
+            </button>
+          </div>
+          <button
+            class:list={['pr-add', { 'pr-add--pre': preorder }]}
+            type="button"
+            data-add
+            disabled={soldOut}
+          >
+            <span class="pr-add__main">
+              <Icon name={preorder ? 'calendar-check' : 'shopping-bag'} size={20} />
+              <span data-add-label>{soldOut ? 'Немає в наявності' : preorder ? 'Передзамовити' : addLabel(price)}</span>
+            </span>
+            <span class="pr-add__done" aria-hidden="true"><Icon name="check" size={22} /></span>
+          </button>
+        </div>
+
+        <!-- Після додавання: «✓ У кошику: 2 шт. · Горщик 2 л» (заповнює scripts/product.ts) -->
+        <div class="pr-added" role="status" data-added></div>
+
+        {preorder && (
+          <p class="pr-note">
+            <Icon name="info" size={18} />
+            <span>
+              Бронювання безкоштовне. Коли {isPlant ? 'розсада буде готова' : 'товар надійде'}, менеджер повідомить ціну й
+              дату — і тоді вирішите, чи забирати.
+            </span>
+          </p>
+        )}
+
+        <div class="pr-ask">
+          <span class="pr-ask__label">Є питання?</span>
+          <a class="pill" href={links.viber}><Icon name="message-circle" size={17} /> Viber</a>
+          <a class="pill" href={links.whatsapp} target="_blank" rel="noopener">
+            <Icon name="message-circle-more" size={17} /> WhatsApp<span class="visually-hidden"> (відкриється в новій вкладці)</span>
+          </a>
+          <a class="pill" href={`tel:${manager.tel}`} aria-label={`Подзвонити: ${manager.display}`}>
+            <Icon name="phone" size={17} /> Подзвонити
+          </a>
+        </div>
+
+        {specs.length > 0 && (
+          <dl class="specs">
+            {specs.map((s) => (
+              <div class="spec">
+                <dt class="spec__label"><span class="spec__icon"><Icon name={s.icon} size={20} /></span>{s.label}</dt>
+                <dd class="spec__value">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <ul class="ship" aria-label="Отримання">
+          <li><Icon name="store" size={18} /><span><b>Самовивіз</b> — {pickup} — попередьте про приїзд</span></li>
+          <li><Icon name="truck" size={18} /><span><b>Безкоштовно до {business.delivery.radius}</b> — привеземо в зручний день</span></li>
+          <li>
+            <Icon name="package" size={18} />
+            <span><b>{business.delivery.carriers.join(' й ')}</b> — по всій Україні, пакуємо так, щоб доїхало цілим</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="pr-below">
+    {related.length > 0 && (
+      <section class="pr-sec pr-related" aria-labelledby="pr-related-title">
+        <div class="container">
+          <div class="pr-sec__head">
+            <div>
+              <h2 id="pr-related-title" class="pr-h2">{t.related}</h2>
+              <p class="pr-sec__sub">{t.relatedSub}</p>
+            </div>
+            <a class="pr-more" href={t.relatedHref}>Усі в магазині <Icon name="arrow-right" size={16} /></a>
+          </div>
+          <div class="minis">{related.map((r) => <MiniCard plant={r} />)}</div>
+        </div>
+      </section>
+    )}
+
+    <section class="pr-sec pr-details" aria-label="Опис і доставка">
+      <div class="container pr-details__grid">
+        <div class="pr-details__main">
+          {desc.length > 0 && (
+            <details class="acc" open data-acc>
+              <summary class="acc__sum"><h2 class="pr-h2">Опис</h2><span class="acc__icon" aria-hidden="true"></span></summary>
+              <div class="acc__body pr-desc">{desc.map((d) => <p>{d}</p>)}</div>
+            </details>
+          )}
+          {care.length > 0 && (
+            <details class="acc" open data-acc>
+              <summary class="acc__sum"><h2 class="pr-h2">{t.care}</h2><span class="acc__icon" aria-hidden="true"></span></summary>
+              <ul class="acc__body care">
+                {care.map((c) => (
+                  <li class:list={['care__item', { 'care__item--wide': c.title == null }]}>
+                    <Icon name="leaf" size={18} />
+                    <p>{c.title != null && <b>{c.title}. </b>}{c.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+
+        <aside class="pr-details__aside">
+          <details class="acc acc--card" open data-acc>
+            <summary class="acc__sum"><h2 class="pr-h3">Доставка й оплата</h2><span class="acc__icon" aria-hidden="true"></span></summary>
+            <ul class="acc__body ship ship--card">
+              <li><Icon name="store" size={18} /><span><b>Самовивіз</b> — {pickup} — попередьте про приїзд</span></li>
+              <li><Icon name="truck" size={18} /><span><b>Безкоштовно до {business.delivery.radius}</b> — привеземо в зручний день</span></li>
+              <li>
+                <Icon name="package" size={18} />
+                <span><b>{business.delivery.carriers.join(' й ')}</b> — по всій Україні, пакуємо так, щоб доїхало цілим</span>
+              </li>
+              <li><Icon name="wallet" size={18} /><span><b>Оплата</b> — після підтвердження замовлення менеджером</span></li>
+            </ul>
+          </details>
+
+          <div class="pr-helpc on-dark has-decor">
+            <Decor src="/decor/rings.svg" height={220} opacity={0.12} top={-70} right={-60} hideOnPhone />
+            <p class="pr-helpc__title">Не впевнені, що підійде?</p>
+            <p class="pr-helpc__text">Розкажіть про ваш сад — підкажемо, що приживеться й що до нього взяти.</p>
+            <a class="btn btn--leaf pr-helpc__btn" href={links.whatsapp} target="_blank" rel="noopener">
+              <Icon name="message-circle" size={18} /> Написати менеджеру<span class="visually-hidden"> у WhatsApp (відкриється в новій вкладці)</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    {similar.length > 0 && (
+      <section class="pr-sec pr-similar" aria-labelledby="pr-similar-title">
+        <div class="container">
+          <div class="pr-sec__head">
+            <h2 id="pr-similar-title" class="pr-h2">{t.similar}</h2>
+            <a class="pr-more" href={routes.catalogCategory(p.categorySlug)}>Усі в магазині <Icon name="arrow-right" size={16} /></a>
+          </div>
+          <div class="minis">{similar.map((r) => <MiniCard plant={r} />)}</div>
+        </div>
+      </section>
+    )}
+  </div>
+</main>
+
+<!-- Липка панель на телефоні: з'являється, коли основна кнопка поза екраном (без JavaScript її немає) -->
+{!soldOut && size && (
+  <div class="pr-bar" data-bar hidden>
+    <div class="pr-bar__info">
+      <span class="pr-bar__size" data-bar-size>{sizeName(size.pot, isPlant)}</span>
+      <span class="pr-bar__price" data-bar-price>{price != null ? `${price} грн` : 'Ціна навесні'}</span>
+    </div>
+    <button class:list={['pr-bar__add', { 'pr-add--pre': preorder }]} type="button" data-bar-add>
+      <Icon name={preorder ? 'calendar-check' : 'shopping-bag'} size={20} />
+      {preorder ? 'Передзамовити' : 'В кошик'}
+    </button>
+  </div>
+)}
+
+<style>
+  .product { padding: 24px 0 0; }
+
+  /* ───── Крихти ───── */
+  .crumbs ol { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; line-height: 20px; color: var(--color-ink-muted); }
+  .crumbs li { display: inline-flex; align-items: center; gap: 6px; }
+  .crumbs li + li::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+    margin-right: 4px;
+  }
+  .crumbs a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .crumbs [aria-current] { font-weight: 600; color: var(--color-ink); }
+
+  /* ───── Перший екран: галерея + інформація ───── */
+  .pr-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 520px;
+    gap: 56px;
+    align-items: start;
+    margin-top: 24px;
+  }
+
+  .gallery { position: sticky; top: 24px; }
+  .gallery__frame {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--color-surface-300);
+  }
+  .gallery__track {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .gallery__track::-webkit-scrollbar { display: none; }
+  .gallery__track:focus-visible { outline-offset: -4px; }
+  .gallery__slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; }
+  .gallery__slide img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* З JavaScript на комп'ютері — фото одне на одному, змінюються проявленням (opacity 200 мс) */
+  .gallery.is-fade .gallery__track { display: grid; overflow: hidden; }
+  .gallery.is-fade .gallery__slide { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0s 0.2s; }
+  .gallery.is-fade .gallery__slide.is-active { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+
+  .gallery__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    height: 100%;
+    color: var(--color-brand-strong);
+  }
+  .gallery__empty span { font-size: 15px; font-weight: 600; color: var(--color-ink-muted); }
+
+  .gallery__arrow {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--color-forest);
+    box-shadow: 0 2px 8px rgba(31, 46, 34, 0.16);
+    transition: transform 0.15s;
+  }
+  .gallery__arrow:hover { transform: scale(1.06); }
+  .gallery__arrow--prev { left: 16px; }
+  .gallery__arrow--next { right: 16px; }
+  .gallery__counter {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(31, 46, 34, 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gallery__dots { display: none; }
+
+  .gallery__thumbs { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .gallery__thumb {
+    width: 88px;
+    height: 88px;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition: box-shadow 0.2s;
+  }
+  .gallery__thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .gallery__thumb[aria-current='true'] { box-shadow: 0 0 0 3px var(--color-brand-strong); }
+
+  /* Сердечко: на комп'ютері — біля H1, на телефоні — на фото */
+  .pr-heart {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--color-forest);
+    box-shadow: inset 0 0 0 1px var(--color-border), 0 1px 3px rgba(31, 46, 34, 0.08);
+    transition: transform 0.15s, color 0.2s;
+  }
+  .pr-heart:hover { transform: scale(1.06); }
+  .pr-heart[aria-pressed='true'] { color: var(--color-heart); }
+  .pr-heart[aria-pressed='true'] :global(svg) { fill: var(--color-heart); }
+  @media (prefers-reduced-motion: no-preference) {
+    .pr-heart:global(.is-pulse) { animation: pr-heart-pulse 0.3s ease-out; }
+  }
+  @keyframes pr-heart-pulse {
+    50% { transform: scale(1.25); }
+  }
+  .pr-heart--photo { display: none; }
+
+  /* ───── Інформація ───── */
+  .pr-cat {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+  }
+  .pr-cat:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .pr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 10px; }
+  .pr-h1 { font-size: 38px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+  .pr-head .pr-heart { flex: none; margin-top: 2px; }
+  .pr-latin { margin-top: 8px; font-size: 15px; font-style: italic; color: #626e5f; }
+  .pr-lede { margin-top: 12px; font-size: 16px; line-height: 26px; color: var(--color-ink-muted); }
+
+  .pr-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 20px; }
+  .pr-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pr-status__dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pr-low { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #7a4f0e; }
+  .pr-low[hidden] { display: none; }
+
+  .pr-label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .pr-sizes { margin-top: 24px; }
+  .pr-sizes__list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .size {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 128px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    text-align: left;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+  .size:hover { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); }
+  .size__name { font-size: 15px; line-height: 20px; font-weight: 700; }
+  .size__sub { font-size: 12px; line-height: 16px; color: var(--color-ink-muted); }
+  .size__price { margin-top: 8px; font-size: 14px; line-height: 18px; font-weight: 700; }
+  .size[aria-pressed='true'] { background: var(--color-forest); color: #fff; box-shadow: none; }
+  .size[aria-pressed='true'] .size__sub { color: var(--color-ink-on-dark); }
+  .size[aria-disabled='true'] { background: #eef1ec; color: #8a9487; box-shadow: none; cursor: not-allowed; }
+  .size[aria-disabled='true'] .size__sub { color: inherit; }
+
+  .pr-price { margin-top: 24px; }
+  .pr-price__line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+  .pr-price__sum { font-size: 36px; line-height: 42px; font-weight: 700; white-space: nowrap; }
+  .pr-price__sum--none { font-size: 26px; line-height: 32px; }
+  .pr-price__size { font-size: 14px; color: var(--color-ink-muted); }
+  .pr-price__per { margin-top: 2px; font-size: 13px; color: var(--color-ink-muted); }
+  .pr-price__per[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pr-price:global(.is-change) .pr-price__line { animation: pr-fade 0.25s ease-out; }
+  }
+  @keyframes pr-fade {
+    from { opacity: 0.2; }
+  }
+
+  .pr-buy { display: flex; gap: 12px; margin-top: 20px; }
+  .qty {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .qty__btn { display: grid; place-items: center; width: 44px; height: 100%; border-radius: 999px; color: var(--color-ink); }
+  .qty__btn:disabled { color: #a4ada1; cursor: default; }
+  .qty__n { min-width: 28px; text-align: center; font-size: 16px; font-weight: 700; }
+
+  .pr-add {
+    flex: 1;
+    display: inline-grid;
+    height: 56px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: var(--color-brand-strong);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  .pr-add > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+  .pr-add:hover { background: #426431; }
+  .pr-add:disabled { background: #c9d3c4; color: var(--color-ink-muted); cursor: not-allowed; }
+  .pr-add__done { visibility: hidden; }
+  .pr-add.is-done .pr-add__main { visibility: hidden; }
+  .pr-add.is-done .pr-add__done { visibility: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pr-add.is-done .pr-add__done { animation: pr-pop 0.4s ease-out; }
+  }
+  @keyframes pr-pop {
+    0% { opacity: 0; transform: scale(0.7); }
+    60% { opacity: 1; transform: scale(1.15); }
+  }
+  .pr-add--pre {
+    background: #fff;
+    color: var(--color-brand-strong);
+    box-shadow: inset 0 0 0 2px var(--color-brand-strong);
+  }
+  .pr-add--pre:hover { background: var(--color-surface-100); }
+
+  .pr-added:not(:empty) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #e6f0de;
+    color: #3f6130;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .pr-added :global(a) { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .pr-added :global(svg) { flex: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pr-added:not(:empty) { animation: pr-fade 0.25s ease-out; }
+  }
+
+  .pr-note {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #ecefea;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--color-ink-muted);
+  }
+  .pr-note :global(svg) { flex: none; margin-top: 1px; color: var(--color-ink); }
+
+  .pr-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .pr-ask__label { font-size: 14px; color: var(--color-ink-muted); margin-right: 2px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: box-shadow 0.2s;
+  }
+  .pill:hover { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); }
+
+  .specs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 20px;
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .spec { position: relative; min-height: 40px; padding-left: 52px; }
+  .spec__icon {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--color-surface-300);
+    color: var(--color-brand-strong);
+  }
+  .spec__label {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+  .spec__value { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+
+  .ship {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: var(--color-surface-300);
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--color-ink-muted);
+  }
+  .ship li { display: flex; gap: 12px; }
+  .ship :global(svg) { flex: none; margin-top: 2px; color: var(--color-brand-strong); }
+  .ship b { color: var(--color-ink); font-weight: 700; }
+
+  /* ───── Нижче першого екрана ───── */
+  .pr-below { display: flex; flex-direction: column; }
+  .pr-sec { padding-top: 72px; }
+  .pr-similar { padding-bottom: 96px; }
+  .pr-sec__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .pr-h2 { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.01em; }
+  .pr-h3 { font-size: 19px; line-height: 26px; font-weight: 700; }
+  .pr-sec__sub { margin-top: 4px; font-size: 14px; color: var(--color-ink-muted); }
+  .pr-more { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--color-brand-strong); white-space: nowrap; }
+  .pr-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .minis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+
+  .pr-details__grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; align-items: start; }
+  .pr-details__main { display: grid; gap: 40px; }
+  .pr-details__aside { position: sticky; top: 24px; display: grid; gap: 16px; }
+
+  /* Акордеони: на комп'ютері — звичайні відкриті розділи (без «+ / −») */
+  .acc__sum { display: flex; align-items: center; justify-content: space-between; gap: 16px; list-style: none; }
+  .acc__sum::-webkit-details-marker { display: none; }
+  .acc__icon { display: none; }
+  .acc__body { margin-top: 16px; }
+  .pr-desc { display: grid; gap: 14px; max-width: 760px; font-size: 16px; line-height: 27px; color: var(--color-ink-muted); }
+
+  .care { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .care__item {
+    display: flex;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--color-ink-muted);
+  }
+  .care__item--wide { grid-column: 1 / -1; }
+  .care__item :global(svg) { flex: none; margin-top: 2px; color: var(--color-brand); }
+  .care__item b { color: var(--color-ink); }
+
+  .acc--card { padding: 22px 22px 24px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--color-line); }
+  .acc--card .acc__body { margin-top: 14px; }
+  .ship--card { padding: 0; background: none; gap: 14px; }
+
+  .pr-helpc {
+    padding: 24px 22px;
+    border-radius: 20px;
+    background: var(--color-forest);
+    color: var(--color-ink-on-dark);
+  }
+  .pr-helpc > :not(img) { position: relative; z-index: 1; }
+  .pr-helpc__title { font-size: 19px; line-height: 26px; font-weight: 700; color: var(--color-ink-on-forest); }
+  .pr-helpc__text { margin-top: 8px; font-size: 14px; line-height: 21px; }
+  .pr-helpc__btn { height: 44px; margin-top: 16px; padding: 0 18px; font-size: 14px; gap: 8px; }
+
+  .pr-bar { display: none; }
+
+  /* ───── Планшет ───── */
+  @media (max-width: 1199px) {
+    .pr-top { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px; }
+    .pr-details__grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; }
+    .minis { gap: 14px; }
+  }
+
+  /* ───── Телефон і вузький планшет ───── */
+  @media (max-width: 899px) {
+    .product { padding-top: 14px; }
+    .crumbs li:last-child { display: none; }
+    .pr-top { grid-template-columns: 1fr; gap: 0; margin-top: 12px; }
+
+    .gallery { position: relative; top: 0; margin-inline: calc(-1 * var(--gutter)); }
+    .gallery__frame { border-radius: 0; aspect-ratio: 39 / 40; }
+    .gallery.is-fade .gallery__track { display: flex; overflow-x: auto; }
+    .gallery__arrow, .gallery__counter, .gallery__thumbs { display: none; }
+    .gallery__dots {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      display: flex;
+      gap: 6px;
+      transform: translateX(-50%);
+    }
+    .gallery__dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
+    .gallery__dot.is-active { width: 20px; background: #fff; }
+    .pr-heart--photo { display: grid; position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; box-shadow: 0 1px 3px rgba(31, 46, 34, 0.16); }
+    .pr-heart--head { display: none; }
+
+    .pr-info { padding-top: 22px; }
+    .pr-h1 { font-size: 28px; line-height: 34px; }
+    .pr-head { margin-top: 8px; }
+    .pr-sizes__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+    .size { min-width: 0; padding: 10px 12px; }
+    .pr-price__sum { font-size: 30px; line-height: 36px; }
+    .pr-price__sum--none { font-size: 24px; }
+    .pr-add { padding: 0 14px; }
+    .pr-ask__label { display: none; }
+    .pr-ask { display: grid; grid-template-columns: repeat(3, auto); justify-content: stretch; }
+    .pill { justify-content: center; padding: 0 10px; }
+    .specs { gap: 16px 12px; padding: 16px; }
+
+    .pr-details { order: -1; padding-top: 40px; }
+    .pr-sec { padding-top: 40px; }
+    .pr-similar { padding-bottom: 56px; }
+    .pr-sec__head .pr-more { display: none; }
+    .pr-h2 { font-size: 22px; line-height: 28px; }
+    .minis {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 4px var(--gutter) 12px;
+      scrollbar-width: none;
+    }
+    .minis::-webkit-scrollbar { display: none; }
+
+    .pr-details__grid { grid-template-columns: 1fr; gap: 0; }
+    .pr-details__main { gap: 0; }
+    .pr-details__aside { position: static; gap: 0; }
+    .pr-helpc { display: none; }
+    .acc { border-top: 1px solid var(--color-border); }
+    .pr-details__aside .acc { border-bottom: 1px solid var(--color-border); }
+    .acc__sum { min-height: 60px; cursor: pointer; }
+    .acc__sum .pr-h2, .acc__sum .pr-h3 { font-size: 17px; line-height: 24px; }
+    .acc__icon { display: block; position: relative; width: 16px; height: 16px; flex: none; }
+    .acc__icon::before, .acc__icon::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 16px;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+      transition: transform 0.2s;
+    }
+    .acc__icon::after { transform: rotate(90deg); }
+    .acc[open] .acc__icon::after { transform: rotate(0deg); }
+    .acc__body { margin-top: 0; padding-bottom: 20px; }
+    .acc--card { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+    .acc--card .acc__body { margin-top: 0; }
+    .care { grid-template-columns: 1fr; }
+
+    /* Липка нижня панель */
+    .pr-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: #fff;
+      box-shadow: 0 -4px 16px rgba(31, 46, 34, 0.12);
+      transform: translateY(110%);
+      transition: transform 0.25s ease-out;
+    }
+    .pr-bar[hidden] { display: none; }
+    .pr-bar.is-shown { transform: none; }
+    .pr-bar__info { display: grid; min-width: 0; }
+    .pr-bar__size { font-size: 13px; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pr-bar__price { font-size: 19px; line-height: 24px; font-weight: 700; white-space: nowrap; }
+    .pr-bar__add {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 50px;
+      padding: 0 22px;
+      border-radius: 999px;
+      background: var(--color-brand-strong);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .pr-bar__add.pr-add--pre { background: #fff; color: var(--color-brand-strong); box-shadow: inset 0 0 0 2px var(--color-brand-strong); }
+  }
+
+  @media (max-width: 380px) {
+    .pr-ask { grid-template-columns: 1fr 1fr; }
+    .pr-ask .pill:last-child { grid-column: 1 / -1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gallery.is-fade .gallery__slide, .pr-bar, .gallery__dot, .acc__icon::after { transition: none; }
+  }
+</style>

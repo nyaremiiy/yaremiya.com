@@ -1,4 +1,4 @@
-// Розмітка для Google та ШІ-пошуку (JSON-LD, schema.org) — для головної й каталогу.
+// Розмітка для Google та ШІ-пошуку (JSON-LD, schema.org) — для головної, магазину й сторінки товару.
 // Перевірка: https://search.google.com/test/rich-results та https://validator.schema.org/
 import { SITE_URL, business, geo, links, map } from '../config/site';
 import type { Plant, StatusId } from './data';
@@ -203,4 +203,74 @@ export function shopJsonLd({ path, title, description, crumbs, products }: ShopO
     ...(itemList ? { mainEntity: { '@id': `${url}#items` } } : {}),
   };
   return { '@context': 'https://schema.org', '@graph': [page, breadcrumb, itemList].filter(Boolean) };
+}
+
+/* ───── Сторінка товару (/tovar/<slug>) ───── */
+
+interface ProductOptions {
+  plant: Plant;
+  path: string;
+  title: string;
+  description: string;
+  crumbs: { name: string; href: string }[];
+}
+
+/**
+ * Product + BreadcrumbList. Пропозиція — лише з реальними цінами: один розмір з ціною — Offer,
+ * кілька — AggregateOffer. Без цін (передзамовлення «Ціна навесні») — без offers.
+ * Відгуків і рейтингу немає — не вигадуємо. Продавець — GardenStore з головної (@id).
+ */
+export function productJsonLd({ plant: p, path, title, description, crumbs }: ProductOptions) {
+  const url = abs(path);
+  const prices = p.sizes.map((s) => s.price).filter((x): x is number => x != null);
+  const seller = { '@id': id('business') };
+  const offers = !prices.length
+    ? null
+    : prices.length === 1
+      ? {
+          '@type': 'Offer',
+          url,
+          price: prices[0],
+          priceCurrency: 'UAH',
+          availability: availability[p.status],
+          seller,
+        }
+      : {
+          '@type': 'AggregateOffer',
+          url,
+          lowPrice: Math.min(...prices),
+          highPrice: Math.max(...prices),
+          offerCount: prices.length,
+          priceCurrency: 'UAH',
+          availability: availability[p.status],
+          seller,
+        };
+  const product = {
+    '@type': 'Product',
+    '@id': `${url}#product`,
+    name: p.name,
+    url,
+    sku: p.slug,
+    category: p.categoryName,
+    description: p.shortDescription || description,
+    ...(p.photos.length ? { image: p.photos.map((ph) => abs(ph.src1600)) } : {}),
+    ...(offers ? { offers } : {}),
+  };
+  const breadcrumb = {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.href) })),
+  };
+  const page = {
+    '@type': 'ItemPage',
+    '@id': `${url}#page`,
+    url,
+    name: title,
+    description,
+    inLanguage: 'uk',
+    isPartOf: { '@id': id('website') },
+    breadcrumb: { '@id': `${url}#breadcrumb` },
+    mainEntity: { '@id': `${url}#product` },
+  };
+  return { '@context': 'https://schema.org', '@graph': [page, product, breadcrumb] };
 }

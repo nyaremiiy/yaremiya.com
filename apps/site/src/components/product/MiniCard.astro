@@ -1,0 +1,151 @@
+---
+// Міні-картка на сторінці товару («Знадобиться для догляду», «Для яких рослин», «Схожі»):
+// фото 4:3, назва, підпис, ціна «від …» і квадратна кнопка «+» (найменший доступний розмір у кошик).
+import Icon from '../Icon.astro';
+import { routes } from '../../config/site';
+import { isPlantCategory } from '../../lib/catalog';
+import { miniCaption } from '../../lib/product';
+import type { Plant } from '../../lib/data';
+
+interface Props {
+  plant: Plant;
+}
+const { plant: p } = Astro.props;
+const href = routes.plant(p.slug);
+const isPlant = isPlantCategory(p.categorySlug);
+const prices = new Set(p.sizes.map((s) => s.price).filter((x) => x != null));
+const showFrom = isPlant || prices.size > 1;
+const preorder = p.status === 'preorder';
+const caption = miniCaption(p);
+const verb = preorder ? 'Передзамовити' : 'В кошик';
+---
+
+<article class="mini">
+  <a class="mini__media" href={href} tabindex="-1" aria-hidden="true">
+    {p.photo ? (
+      <img
+        src={p.photo.src400}
+        srcset={`${p.photo.src400} 400w, ${p.photo.src800} 800w`}
+        sizes="(max-width: 899px) 168px, 312px"
+        width="400"
+        height="300"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    ) : (
+      <span class="mini__nophoto"><Icon name={isPlant ? 'sprout' : 'package'} size={36} /></span>
+    )}
+  </a>
+  <div class="mini__body">
+    <h3 class="mini__name"><a href={href}>{p.name}</a></h3>
+    {caption && <p class="mini__cap">{caption}</p>}
+    <div class="mini__foot">
+      {p.priceFrom != null ? (
+        <p class="price">
+          {showFrom && <span class="price__from">від</span>}
+          <span class="price__sum">{p.priceFrom} грн</span>
+        </p>
+      ) : (
+        <p class="mini__noprice">Ціна навесні</p>
+      )}
+      {p.cartSizeId != null && (
+        <button
+          class="mini__add"
+          type="button"
+          data-quick={p.slug}
+          data-size={p.cartSizeId}
+          data-preorder={preorder ? '' : undefined}
+          data-name={p.name}
+          data-verb={verb}
+          aria-label={`${verb}: ${p.name}`}
+        >
+          <span class="mini__plus"><Icon name="plus" size={20} /></span>
+          <span class="mini__check"><Icon name="check" size={20} /></span>
+        </button>
+      )}
+    </div>
+  </div>
+</article>
+
+<style>
+  .mini {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 0.25s, transform 0.25s;
+  }
+  .mini:hover { box-shadow: var(--shadow-raised); }
+  @media (prefers-reduced-motion: no-preference) {
+    .mini:hover { transform: translateY(-2px); }
+  }
+  .mini__media {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--color-surface-300);
+  }
+  .mini__media img { width: 100%; height: 100%; object-fit: cover; }
+  .mini__nophoto {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--color-brand-strong);
+  }
+  .mini__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 16px 18px;
+  }
+  .mini__name { font-size: 15px; line-height: 21px; font-weight: 700; }
+  .mini__name a:hover { color: var(--color-brand-strong); }
+  .mini__cap { font-size: 13px; line-height: 18px; color: var(--color-ink-muted); }
+  .mini__foot {
+    margin-top: auto;
+    padding-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mini__foot .price__sum { font-size: 17px; line-height: 22px; }
+  .mini__noprice { font-size: 14px; font-weight: 600; color: var(--color-ink-muted); }
+
+  .mini__add {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--color-brand-strong);
+    color: #fff;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .mini__add > span { grid-area: 1 / 1; display: inline-flex; }
+  .mini__add:hover { background: #426431; }
+  .mini__check { visibility: hidden; }
+  .mini__add.is-in { background: #e6f0de; color: #3f6130; }
+  .mini__add.is-in .mini__plus { visibility: hidden; }
+  .mini__add.is-in .mini__check { visibility: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mini__add.is-pop .mini__check { animation: mini-pop 0.35s ease-out; }
+  }
+  @keyframes mini-pop {
+    from { opacity: 0; transform: scale(0.8); }
+  }
+
+  @media (max-width: 899px) {
+    .mini { width: 168px; flex: none; scroll-snap-align: start; border-radius: 16px; }
+    .mini__body { padding: 12px 12px 14px; }
+    .mini__name { font-size: 14px; line-height: 19px; }
+    .mini__cap { font-size: 12px; line-height: 16px; }
+    .mini__foot .price__sum { font-size: 15px; }
+    .mini__foot .price__from { font-size: 12px; }
+  }
+</style>

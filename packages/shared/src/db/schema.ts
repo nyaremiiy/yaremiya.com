@@ -15,6 +15,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -118,6 +119,9 @@ export type PlantConditions = {
   hardy?: boolean;
 };
 
+/** Характеристика товару (блок 2×2 на сторінці товару): «Світло» — «повне сонце». До 4 штук. */
+export type PlantSpec = { label: string; value: string };
+
 /**
  * Рослини не видаляються — лише архівуються (`archived_at`).
  * На сайті показуються лише `is_visible = true` і без `archived_at`.
@@ -143,6 +147,8 @@ export const plants = pgTable(
     /** Місяці продажу, 0 = січень. */
     seasonMonths: integer("season_months").array().notNull().default(sql`'{}'::integer[]`),
     conditions: jsonb("conditions").$type<PlantConditions>().notNull().default({}),
+    /** Характеристики для сторінки товару (до 4). Порожньо — сайт збирає їх з `conditions` і `season_months`. */
+    specs: jsonb("specs").$type<PlantSpec[]>().notNull().default([]),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
     sort: integer("sort").notNull().default(0),
@@ -199,6 +205,28 @@ export const plantPhotos = pgTable(
     sort: integer("sort").notNull().default(0),
   },
   (t) => [index("plant_photos_plant_idx").on(t.plantId)],
+);
+
+/**
+ * Рекомендації на сторінці товару («Знадобиться для догляду» / «Для яких рослин»), вибрані вручну.
+ * Поки таблиця порожня для товару — діють правила з `apps/site/src/config/site.ts` (`relatedRules`).
+ */
+export const plantRelated = pgTable(
+  "plant_related",
+  {
+    plantId: integer("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    relatedId: integer("related_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.plantId, t.relatedId] }),
+    index("plant_related_related_idx").on(t.relatedId),
+    check("plant_related_not_self", sql`${t.plantId} <> ${t.relatedId}`),
+  ],
 );
 
 export type Category = typeof categories.$inferSelect;

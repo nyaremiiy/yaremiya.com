@@ -69,7 +69,7 @@ export const links = {
   route: map.route, // «Прокласти маршрут» і «Як доїхати»
 };
 
-// Адреси сторінок. Сторінок, яких ще немає (рослина, кошик, вподобані…), — поки '#'.
+// Адреси сторінок. Сторінок, яких ще немає (кошик, вподобані…), — поки '#'.
 export const routes = {
   home: '/',
   catalog: '/shop',
@@ -82,7 +82,8 @@ export const routes = {
     const alias = catalogAliases[slug];
     return alias ? `/shop?cat=${alias.join(',')}` : `/shop/${slug}`;
   },
-  plant: (_slug: string) => '#',
+  /** Сторінка товару: без категорії в адресі — переїзд товару в іншу категорію адресу не ламає. */
+  plant: (slug: string) => `/tovar/${slug}`,
   favorites: '#',
   // Сторінка кошика — наступним завданням; поки іконка кошика веде сюди.
   cart: '#',
@@ -226,3 +227,17 @@ export const endpoints = {
   lead: import.meta.env.PUBLIC_FORM_ENDPOINT ?? '',
   subscribe: import.meta.env.PUBLIC_SUBSCRIBE_ENDPOINT ?? '',
 };
+
+/*
+ * Сторінка товару: «Знадобиться для догляду» (для рослини) і «Для яких рослин» (для товару для саду).
+ * Діє, поки для товару немає ручного вибору в базі (таблиця plant_related; редагування — у CRM пізніше).
+ * Ключ — категорії рослин, значення — категорії товарів для саду, які до них підходять.
+ * Для товару для саду правило працює у зворотному напрямку: рослини з категорій, у яких є його категорія.
+ */
+export const relatedRules: { plants: string[]; goods: string[] }[] = [
+  { plants: ['dekoratyvni-kushchi', 'sadzhantsi'], goods: ['dobryva', 'horshchyky', 'instrumenty'] },
+  { plants: ['kvity', 'rozsada-kvitiv'], goods: ['dobryva', 'horshchyky', 'sitky'] },
+  { plants: ['rozsada-ovochiv'], goods: ['dobryva', 'sitky', 'nasinnia'] },
+];
+/** Скільки карток у «Знадобиться…» / «Для яких рослин» і в «Схожих». */
+export const relatedLimit = 4;
