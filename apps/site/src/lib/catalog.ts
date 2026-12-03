@@ -1,4 +1,4 @@
-// Модель каталогу (/catalog): групи, категорії й сторінки («область» — усі товари, група чи категорія).
+// Модель магазину (/shop): групи, категорії й сторінки («область» — усі товари, група чи категорія).
 // Назви категорій — з бази; порядок, іконки й групи — з config/site.ts; тексти — data/catalog-texts.ts.
 import { catalogGroups, routes, type CatalogGroup } from '../config/site';
 import { catalogTexts, fallbackText } from '../data/catalog-texts';
@@ -91,7 +91,7 @@ export const SEO_TITLE_ALL = 'Саджанці, квіти й товари дл�
 
 const crumbsBase: Crumb[] = [
   { name: 'Головна', href: routes.home },
-  { name: 'Каталог', href: routes.catalog },
+  { name: 'Магазин', href: routes.catalog },
 ];
 
 function makeScope(slug: string, kind: Scope['kind'], h1: string, cats: string[], name: string): Scope {
@@ -117,7 +117,7 @@ function makeScope(slug: string, kind: Scope['kind'], h1: string, cats: string[]
 }
 
 export const scopes: Scope[] = [
-  makeScope('all', 'all', 'Рослини й усе для саду', [], 'Каталог'),
+  makeScope('all', 'all', 'Рослини й усе для саду', [], 'Магазин'),
   ...shopGroups.map((g) => makeScope(g.slug, 'group', g.h1, g.categories.map((c) => c.slug), g.label)),
   ...allCategories.map((c) => makeScope(c.slug, 'category', c.name, [c.slug], c.name)),
 ];

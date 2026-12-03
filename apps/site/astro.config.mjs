@@ -126,7 +126,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [sitemap({ filter: (page) => !page.includes('/404') }), sitemapNoindex(), plantMedia(), precompress()],
   build: {
-    // Сторінки — файлами (catalog/kvity.html), адреси — без слеша в кінці, як канонічні (/catalog/kvity).
+    // Сторінки — файлами (shop/kvity.html), адреси — без слеша в кінці, як канонічні (/shop/kvity).
     // Caddy й nginx шукають {path}.html (try_files).
     format: 'file',
     // Весь CSS (~9 КБ) — усередині сторінки: без окремих запитів, що блокують перше малювання.

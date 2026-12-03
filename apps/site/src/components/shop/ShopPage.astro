@@ -1,5 +1,5 @@
 ---
-// Сторінка каталогу (/catalog, /catalog/<група>, /catalog/<категорія>). Специфікація — docs/catalog.md.
+// Сторінка каталогу (/shop, /shop/<група>, /shop/<категорія>). Специфікація — docs/catalog.md.
 // Усі товари — у HTML із сервера; товари не з цієї області приховані атрибутом hidden.
 // Фільтри, сортування, «Показати ще» й миттєве перемикання категорій — scripts/shop.ts.
 import Icon, { type IconName } from '../Icon.astro';
@@ -118,7 +118,7 @@ const sortOptions = [
         <input id="q-phone" type="search" placeholder="Пошук товарів" autocomplete="off" enterkeyhint="search" data-search />
       </div>
 
-      <nav class="tiles" aria-label="Категорії каталогу">
+      <nav class="tiles" aria-label="Категорії магазину">
         <div class="tiles__scroll" data-tiles>
           <a class="tile tile--all" href={routes.catalog} data-tile="all" aria-current={scope.slug === 'all' ? 'page' : undefined}>
             <span class="tile__dot"><Icon name="layout-grid" size={26} /></span>
