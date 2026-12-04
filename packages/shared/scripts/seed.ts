@@ -7,8 +7,8 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { count, eq, sql } from "drizzle-orm";
-import { auditLog, plantPhotos, plantSizes, plants, users, type Role } from "../src/db/schema";
+import { asc, count, eq, like, sql } from "drizzle-orm";
+import { auditLog, orderEvents, orderItems, orders, plantPhotos, plantSizes, plants, users, type Role } from "../src/db/schema";
 import { closeDb, getDb } from "../src/db/client";
 import { hashPassword } from "../src/users";
 import path from "node:path";
@@ -183,6 +183,81 @@ const DEMO_GOODS: PlantInput[] = [
   good("rukavychky-sadovi", "Рукавички садові", "instrumenty", "З латексним покриттям · розмір M і L", 60, 24, "preorder"),
 ];
 
+
+/**
+ * Демо-замовлення (з 2026-12-04) — лише вигадані люди й номери `+380 00 000 00 0X`
+ * (справжні номери операторів так не починаються). Додаються, лише якщо таких ще немає.
+ */
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+const DEMO_ORDERS = [
+  { n: 1, name: "Оксана", last: "Демченко", status: "new", via: "viber", delivery: "nova_poshta", city: "Львів", branch: "Відділення №12", address: null, ago: 1, items: [["lavanda-vuzkolysta-khidkot", 6], ["samshyt-vichnozelenyi-demo", 2], ["petuniia-ampelna-demo", 2]], comment: "Зателефонуйте після 18:00, будь ласка" },
+  { n: 2, name: "Андрій", last: null, status: "confirmed", via: "call", delivery: "pickup", city: null, branch: null, address: null, ago: 5, items: [["khryzantema-multyflora-zhovta", 3]], comment: null },
+  { n: 3, name: "Марія", last: null, status: "packed", via: "whatsapp", delivery: "local", city: "Яворів", branch: null, address: "вул. Демонстраційна, 1", ago: 26, items: [["samshyt-dlia-zhyvoplotu-demo", 10], ["kora-sosnova-mulcha", 1]], comment: null },
+  { n: 4, name: "Ірина", last: "Приклад", status: "done", via: "telegram", delivery: "ukrposhta", city: "Самбір", branch: "81400", address: null, ago: 72, items: [["nasinnia-tomatu-cherri", 4]], comment: null },
+  { n: 5, name: "Петро", last: null, status: "cancelled", via: "call", delivery: "pickup", city: null, branch: null, address: null, ago: 50, items: [["lavanda-doroslyi-kushch", 1]], comment: null },
+] as const;
+
+async function seedOrders() {
+  const [{ n: existing }] = await db.select({ n: count() }).from(orders).where(like(orders.phoneNormalized, "38000000000%"));
+  if (existing > 0) {
+    console.log("· демо-замовлення — уже є, пропускаю");
+    return;
+  }
+  for (const o of DEMO_ORDERS) {
+    const rows: { plantId: number; sizeId: number; name: string; label: string; price: number | null; qty: number; pre: boolean }[] = [];
+    for (const [slug, qty] of o.items) {
+      const [p] = await db.select({ id: plants.id, name: plants.name, status: plants.status }).from(plants).where(eq(plants.slug, slug)).limit(1);
+      if (!p) continue;
+      const [size] = await db.select().from(plantSizes).where(eq(plantSizes.plantId, p.id)).orderBy(asc(plantSizes.sort)).limit(1);
+      if (!size) continue;
+      rows.push({ plantId: p.id, sizeId: size.id, name: p.name, label: size.pot, price: size.price, qty, pre: p.status === "preorder" });
+    }
+    if (!rows.length) continue;
+    const itemsTotal = rows.reduce((sum, r) => sum + (r.price ?? 0) * r.qty, 0);
+    const at = hoursAgo(o.ago);
+    const later = hoursAgo(Math.max(o.ago - 1, 0));
+    const phone = `38000000000${o.n}`;
+    await db.transaction(async (tx) => {
+      const [order] = await tx
+        .insert(orders)
+        .values({
+          status: o.status,
+          source: "site",
+          customerName: o.name,
+          customerLastName: o.last,
+          phone: `+380 00 000 00 0${o.n}`,
+          phoneNormalized: phone,
+          contactVia: o.via,
+          deliveryMethod: o.delivery,
+          deliveryCity: o.city,
+          deliveryBranch: o.branch,
+          deliveryAddress: o.address,
+          ttn: o.status === "done" && o.delivery === "ukrposhta" ? "0500000000000" : null,
+          itemsTotal,
+          total: itemsTotal,
+          isPaid: o.status === "done",
+          paidAt: o.status === "done" ? later : null,
+          customerComment: o.comment,
+          cancelReason: o.status === "cancelled" ? "Клієнт передумав" : null,
+          viewedAt: o.status === "new" ? null : later,
+          createdAt: at,
+          updatedAt: later,
+          confirmedAt: ["confirmed", "packed", "done"].includes(o.status) ? later : null,
+          packedAt: ["packed", "done"].includes(o.status) ? later : null,
+          shippedAt: o.status === "done" ? later : null,
+          doneAt: o.status === "done" ? later : null,
+          cancelledAt: o.status === "cancelled" ? later : null,
+        })
+        .returning({ id: orders.id, number: orders.number });
+      await tx.insert(orderItems).values(
+        rows.map((r, i) => ({ orderId: order.id, plantId: r.plantId, sizeId: r.sizeId, name: r.name, sizeLabel: r.label, unitPrice: r.price, qty: r.qty, isPreorder: r.pre, sort: i })),
+      );
+      await tx.insert(orderEvents).values({ orderId: order.id, type: "created", text: "Демо-замовлення (pnpm db:seed)", createdAt: at });
+      console.log(`✓ демо-замовлення №${order.number} (${o.status})`);
+    });
+  }
+}
+
 const db = getDb();
 try {
   for (const u of DEMO) {
@@ -239,6 +314,7 @@ try {
     }
     console.log(`✓ сторінка товару «${row.name}» — тексти й характеристики`);
   }
+  await seedOrders();
   console.log("Демо-дані готові.");
 } catch (err) {
   console.error(`✗ ${errorText(err)}`);

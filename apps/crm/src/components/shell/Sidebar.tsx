@@ -6,13 +6,13 @@ import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import type { CurrentUser } from "@/lib/current-user";
 import { ROLE_LABELS } from "@/lib/permissions";
-import { isActive, navItems } from "./nav";
+import { isActive, navItems, type NavBadges } from "./nav";
 import styles from "./shell.module.css";
 
 /** Бічне меню (комп'ютер). */
-export default function Sidebar({ user }: { user: CurrentUser }) {
+export default function Sidebar({ user, badges }: { user: CurrentUser; badges?: NavBadges }) {
   const pathname = usePathname();
-  const items = navItems(user.role);
+  const items = navItems(user.role, badges);
 
   return (
     <aside className={styles.sidebar}>

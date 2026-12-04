@@ -76,7 +76,7 @@ export default function TopBar({
         {actions !== undefined ? (
           actions
         ) : can(user.role, "createOrders") && (
-          <Link href="/orders" className={styles.primaryButton}>
+          <Link href="/orders/new" className={styles.primaryButton}>
             <Plus strokeWidth={1.75} aria-hidden="true" />
             Нове замовлення
           </Link>

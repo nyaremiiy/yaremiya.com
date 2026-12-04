@@ -1,7 +1,7 @@
 // Кошик — у браузері відвідувача (localStorage, ключ `yaremiya:cart`).
 // Запис: { slug, sizeId, qty, preorder } — slug товару, id розміру з CRM, кількість,
 // true — передзамовлення (товар ще не в наявності, «Заброньовано»).
-// Сторінка кошика — наступним завданням; тут — лише дані й лічильник у шапці.
+// Назви, ціни й наявність — з /data/cart-catalog.json (сторінки /koshyk і /oformlennia).
 
 export interface CartItem {
   slug: string;
@@ -57,6 +57,25 @@ export function addToCart(item: Omit<CartItem, 'qty'>, qty = 1) {
 /** Прибрати товар з кошика (усі розміри). */
 export function removeFromCart(slug: string) {
   save(getCart().filter((i) => i.slug !== slug));
+}
+
+/** Прибрати один рядок (товар + розмір). */
+export function removeLine(slug: string, sizeId: number | null) {
+  save(getCart().filter((i) => !(i.slug === slug && i.sizeId === sizeId)));
+}
+
+/** Нова кількість рядка (≥ 1). */
+export function setLineQty(slug: string, sizeId: number | null, qty: number) {
+  const items = getCart();
+  const line = items.find((i) => i.slug === slug && i.sizeId === sizeId);
+  if (!line) return;
+  line.qty = Math.max(1, Math.min(999, Math.round(qty)));
+  save(items);
+}
+
+/** Очистити кошик (після оформлення замовлення). Інші вкладки дізнаються через подію `storage`. */
+export function clearCart() {
+  save([]);
 }
 
 function renderCount(items = getCart()) {

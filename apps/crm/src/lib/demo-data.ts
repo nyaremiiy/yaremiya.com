@@ -7,11 +7,9 @@ export const seasonNote = "зараз сезон хризантем і самш�
 
 /* ───── Лічильники в меню ───── */
 
+/** Замовлення й «Видача» — з бази (`getNavBadges`); заявки — поки демо. */
 export const navBadges = {
-  orders: 3,
   leads: 2,
-  /** У Працівника пункт «Видача». */
-  issue: 2,
 };
 
 /* ───── Сьогодні: показники (менеджер / адмін) ───── */
@@ -64,35 +62,22 @@ export const todayMetrics: Metric[] = [
   },
 ];
 
-/* ───── Замовлення ───── */
+/* ───── Замовлення (з бази — lib/orders-data.ts; тут лише типи для дашборду) ───── */
 
-export type OrderStatus = "new" | "confirmed" | "ready" | "issued" | "cancelled";
-
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  new: "Нове",
-  confirmed: "Підтверджено",
-  ready: "Готове",
-  issued: "Видано",
-  cancelled: "Скасовано",
-};
+export type { OrderStatus } from "@yaremiya/shared/db/schema";
+import type { OrderStatus } from "@yaremiya/shared/db/schema";
 
 export type RecentOrder = {
   id: string;
   number: string;
+  href: string;
   client: string;
   date: string;
   plants: string;
   total: string;
   status: OrderStatus;
+  pickup: boolean;
 };
-
-export const recentOrders: RecentOrder[] = [
-  { id: "o-1048", number: "#1048", client: "Олена К.", date: "сьогодні, 11:20", plants: "Лаванда Хідкот ×5, Самшит Р9 ×20", total: "1 550 грн", status: "new" },
-  { id: "o-1047", number: "#1047", client: "Андрій М.", date: "сьогодні, 09:05", plants: "Хризантема мультифлора ×4", total: "600 грн", status: "new" },
-  { id: "o-1046", number: "#1046", client: "Ірина С.", date: "вчора, 18:40", plants: "Самшит-куля ×2", total: "1 800 грн", status: "confirmed" },
-  { id: "o-1045", number: "#1045", client: "Тарас П.", date: "вчора, 14:12", plants: "Хризантема кущова ×6", total: "600 грн", status: "ready" },
-  { id: "o-1044", number: "#1044", client: "Марія Л.", date: "14 листопада", plants: "Лаванда 2 л ×3, Самшит 3 л ×1", total: "790 грн", status: "issued" },
-];
 
 /** Скільки останніх замовлень показувати на телефоні. */
 export const recentOrdersMobileCount = 4;
@@ -162,20 +147,16 @@ export const activity: ActivityEvent[] = [
 /** Скільки подій показувати на телефоні. */
 export const activityMobileCount = 4;
 
-/* ───── Працівник: справи на сьогодні ───── */
+/* ───── Працівник: справи на сьогодні (з бази) ───── */
 
 export type OrderToPrepare = {
   id: string;
+  orderId: number;
   number: string;
+  href: string;
   client: string;
   items: string;
   delivery: string;
+  /** Уже зібране (статус «Зібране»). */
+  ready: boolean;
 };
-
-export const ordersToPrepare: OrderToPrepare[] = [
-  { id: "o-1046", number: "#1046", client: "Ірина С.", items: "Самшит — сформована куля 10 л × 2", delivery: "Доставка поблизу · субота після 12:00" },
-  { id: "o-1045", number: "#1045", client: "Тарас П.", items: "Хризантема кущова біла 2 л × 6", delivery: "Самовивіз · сьогодні" },
-  { id: "o-1048", number: "#1048", client: "Олена К.", items: "Лаванда Хідкот 0,5 л × 5, Самшит для живоплоту × 20", delivery: "Поштою · після підтвердження" },
-];
-
-export const pickupsToday = 1;

@@ -1,5 +1,5 @@
 /**
- * Дані дашборду — поки демо (`demo-data.ts`), «Команда» — з бази.
+ * Дані дашборду: замовлення, залишки й «Команда» — з бази; заявки, продажі й активність — поки демо (`demo-data.ts`).
  * Кожен блок має свою функцію, тож блоки вантажаться незалежно (`<Suspense>`).
  * `cache` — щоб версії для комп'ютера й телефона не просили те саме двічі.
  *
@@ -9,26 +9,35 @@
  */
 
 import { cache } from "react";
-import {
-  activity,
-  newLeads,
-  ordersToPrepare,
-  pickupsToday,
-  recentOrders,
-  salesByCategory,
-  salesMonth,
-  todayMetrics,
-} from "./demo-data";
+import { formatUah } from "@yaremiya/shared/order-format";
+import { activity, newLeads, salesByCategory, salesMonth, todayMetrics, type RecentOrder } from "./demo-data";
+import { getOrderMetrics, getRecentOrdersFromDb, getWorkerQueue } from "./orders-data";
 import { demoDelay } from "./demo-delay";
 import { getLowStockSizes, getStockSummary } from "./plants-data";
 import { getTeam } from "./team";
 
-/** Показники: «Рослин у наявності» — з бази, решта поки демо. */
+/** Показники: замовлення, суми й «Рослин у наявності» — з бази; заявки поки демо. */
 export const getTodayMetrics = cache(async () => {
   await demoDelay(0.5);
-  const stock = await getStockSummary();
+  const [stock, o] = await Promise.all([getStockSummary(), getOrderMetrics()]);
+  const num = (n: number) => new Intl.NumberFormat("uk-UA").format(n).replace(/\s/g, "\u00a0");
   return todayMetrics.map((m) =>
-    m.key === "stock"
+    m.key === "orders"
+      ? {
+          ...m,
+          value: String(o.new),
+          caption: `+${o.newToday} сьогодні · у роботі: ${o.work}`,
+          mobile: { value: String(o.new), label: "Нові замовлення", caption: `у роботі: ${o.work}` },
+        }
+      : m.key === "revenue"
+        ? {
+            ...m,
+            title: "Замовлення за тиждень",
+            value: formatUah(o.sumWeek),
+            caption: `сьогодні: ${formatUah(o.sumToday)}`,
+            mobile: { value: num(o.sumWeek), label: "За тиждень", caption: `грн · сьогодні ${num(o.sumToday)}` },
+          }
+        : m.key === "stock"
       ? {
           ...m,
           value: `${stock.inStock} з ${stock.total}`,
@@ -50,9 +59,20 @@ export const getNewLeads = cache(async () => {
   return newLeads;
 });
 
-export const getRecentOrders = cache(async () => {
+export const getRecentOrders = cache(async (): Promise<RecentOrder[]> => {
   await demoDelay(1);
-  return recentOrders;
+  const rows = await getRecentOrdersFromDb(5);
+  return rows.map((o) => ({
+    id: String(o.id),
+    number: `№${o.number}`,
+    href: `/orders/${o.number}`,
+    client: o.client,
+    date: o.date,
+    plants: o.plants,
+    total: formatUah(o.total),
+    status: o.status,
+    pickup: o.pickup,
+  }));
 });
 
 export const getSales = cache(async () => {
@@ -72,5 +92,19 @@ export const getTeamMembers = cache(async () => {
 
 export const getWorkerToday = cache(async () => {
   await demoDelay(1);
-  return { orders: ordersToPrepare, stock: await getLowStockSizes(3), pickupsToday };
+  const [queue, stock] = await Promise.all([getWorkerQueue(5), getLowStockSizes(3)]);
+  return {
+    orders: queue.orders.map((o) => ({
+      id: String(o.id),
+      orderId: o.id,
+      number: `№${o.number}`,
+      href: `/orders/${o.number}`,
+      client: o.client,
+      items: o.items,
+      delivery: o.delivery,
+      ready: o.status === "packed",
+    })),
+    stock,
+    pickupsToday: queue.pickupsReady,
+  };
 });

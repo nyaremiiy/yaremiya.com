@@ -2,16 +2,17 @@
 
 /**
  * Дії Працівника. Права перевіряються тут, на сервері, а не лише в меню.
- * Залишки — уже з бази; замовлення поки демо (з'являться з розділом «Замовлення»).
+ * Залишки й замовлення — з бази.
  */
 
+import { advanceOrder } from "./order-actions";
 import { updateStocks } from "./plant-actions";
 import { authorizeAction } from "./session";
 
-export async function markOrderReady(id: string, ready: boolean): Promise<{ ok: true }> {
-  await authorizeAction("orders");
-  void id;
-  void ready;
+/** «Позначити зібраним» з дашборду Працівника: Підтверджене → Зібране (права — в advanceOrder). */
+export async function markOrderReady(orderId: number): Promise<{ ok: true }> {
+  const r = await advanceOrder(orderId);
+  if (!r.ok) throw new Error("error" in r ? r.error : "Не вдалося.");
   return { ok: true };
 }
 

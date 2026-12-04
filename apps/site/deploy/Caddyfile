@@ -28,8 +28,8 @@ yaremiya.com {
 	header @static Cache-Control "public, max-age=604800"
 
 	# HTML — щоразу перевіряти (нова версія сайту видна одразу після оновлення).
-	# (сторінки без .html в адресі: /shop, /shop/kvity)
-	@html path / *.html /shop /shop/*
+	# (сторінки без .html в адресі: /shop, /tovar/…, /koshyk…) і дані кошика /data/cart-catalog.json — свіжі ціни й наявність
+	@html path / *.html /shop /shop/* /tovar/* /koshyk /oformlennia /zamovlennia-pryiniato /umovy /konfidentsiinist /data/*
 	header @html Cache-Control "no-cache"
 
 	# --- Безпека ---
@@ -41,7 +41,7 @@ yaremiya.com {
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		# Скрипти — лише власні; стилі — власні й вбудовані (Astro); карта Google — у фреймі.
 		# Аналітика чи інший зовнішній сервіс → дописати його адресу (див. docs/deploy.md).
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://crm.yaremiya.com; frame-src https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
 		-Server
 	}
 

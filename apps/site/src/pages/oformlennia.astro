@@ -1,0 +1,289 @@
+---
+// /oformlennia — оформлення замовлення. Специфікація — docs/cart-checkout.md,
+// макети — design/site/cart/checkout-*.jpg. Замовлення йде в CRM (POST /api/public/orders);
+// перевірка полів — та сама, що й на сервері (@yaremiya/shared/order-format).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { business, endpoints, links, map, routes } from '../config/site';
+import '../styles/cart.css';
+
+const contactChips = [
+  { value: 'call', label: 'Дзвінок' },
+  { value: 'viber', label: 'Viber' },
+  { value: 'telegram', label: 'Telegram' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+];
+const deliveryCards = [
+  { value: 'pickup', title: 'Самовивіз', text: `${business.village}, ${business.street}`, price: 'Безкоштовно' },
+  { value: 'local', title: `Доставка до ${business.delivery.radius}`, text: 'Привеземо в зручний день', price: 'Безкоштовно' },
+  { value: 'nova_poshta', title: 'Нова пошта', text: 'Відділення, поштомат або кур’єр', price: 'За тарифом перевізника' },
+  { value: 'ukrposhta', title: 'Укрпошта', text: 'Відділення Укрпошти', price: 'За тарифом перевізника' },
+];
+const paymentCards = [
+  { value: 'cod', title: 'Під час отримання', text: 'Готівкою або карткою. Для пошти — накладений платіж.' },
+  { value: 'iban', title: 'Переказ на рахунок', text: 'Реквізити надішле менеджер після підтвердження.' },
+];
+---
+
+<BaseLayout
+  title="Оформлення замовлення | ЯРЕМІЯ"
+  description="Оформлення замовлення в ЯРЕМІЇ: контакти, спосіб отримання й оплати. Платите лише після підтвердження менеджером."
+  canonicalPath={routes.checkout}
+  ogImage="/og/shop.jpg"
+  noindex
+>
+  <Header variant="light" current="catalog" />
+  <main
+    id="main"
+    class="ct co container"
+    data-checkout-page
+    data-crm={endpoints.crm}
+    data-done={routes.orderDone}
+  >
+    <nav class="ct-crumbs co-crumbs" aria-label="Хлібні крихти">
+      <ol>
+        <li><a href={routes.home}>Головна</a></li>
+        <li><a href={routes.cart}>Кошик</a></li>
+        <li><span aria-current="page">Оформлення</span></li>
+      </ol>
+    </nav>
+    <a class="co-back-m" href={routes.cart}><Icon name="arrow-left" size={18} /> Кошик</a>
+    <h1 class="ct-h1">Оформлення<span class="co-h1-tail"> замовлення</span></h1>
+
+    <noscript>
+      <style>.ct-js-only { display: none !important; }</style>
+      <p class="ct-noscript">
+        Щоб оформити замовлення онлайн, увімкніть JavaScript — або подзвоніть нам:{" "}
+        <a href={`tel:${business.phones.manager.tel}`}>{business.phones.manager.display}</a>
+      </p>
+    </noscript>
+
+    <div class="ct-layout ct-js-only" data-cart-loading aria-hidden="true">
+      <div class="ct-main">
+        <div class="co-block card ct-skel" style="height: 330px"></div>
+        <div class="co-block card ct-skel" style="height: 400px"></div>
+      </div>
+      <div class="ct-aside"><div class="ct-sum card ct-skel" style="height: 560px"></div></div>
+    </div>
+
+    <section class="ct-empty card" data-cart-empty hidden aria-labelledby="co-empty-title">
+      <span class="ct-empty__icon"><Icon name="shopping-bag" size={30} /></span>
+      <h2 id="co-empty-title" class="ct-empty__title">Нічого оформлювати</h2>
+      <p class="ct-empty__text">У кошику немає товарів, які можна замовити. Загляньте в магазин — там рослини з наших теплиць і все для саду.</p>
+      <a class="btn btn--primary ct-empty__btn" href={routes.catalog}><Icon name="store" size={20} /> До магазину</a>
+    </section>
+
+    <form class="ct-layout" id="co-form" data-cart-full hidden novalidate>
+      <div class="ct-main co-main">
+        <div class="ct-notes" role="status" data-cart-notes></div>
+
+        <!-- 1. Контакти -->
+        <section class="co-block" aria-labelledby="co-h-contacts">
+          <h2 class="co-block__title" id="co-h-contacts"><span class="co-num" aria-hidden="true">1</span>Контакти</h2>
+          <div class="co-grid">
+            <div class="co-field" data-field="name">
+              <label class="co-label" for="co-name">Ім’я <span aria-hidden="true">*</span></label>
+              <input class="co-input" id="co-name" name="name" type="text" autocomplete="given-name" maxlength="60" placeholder="Оксана" required />
+              <p class="co-err" id="co-name-err" hidden></p>
+            </div>
+            <div class="co-field" data-field="phone">
+              <label class="co-label" for="co-phone">Телефон <span aria-hidden="true">*</span></label>
+              <input class="co-input" id="co-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+380" required />
+              <p class="co-err" id="co-phone-err" hidden></p>
+            </div>
+          </div>
+          <fieldset class="co-chips" data-field="contactVia">
+            <legend class="co-label">Як зручніше підтвердити замовлення?</legend>
+            <div class="co-chips__row">
+              {contactChips.map((c, i) => (
+                <label class="co-chip">
+                  <input type="radio" name="contactVia" value={c.value} checked={i === 0} />
+                  <span>{c.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div class="co-field" data-field="email">
+            <label class="co-label" for="co-email">E-mail <span class="co-label__hint">— необов’язково, надішлемо підтвердження</span></label>
+            <input class="co-input" id="co-email" name="email" type="email" autocomplete="email" maxlength="120" placeholder="you@mail.com" />
+            <p class="co-err" id="co-email-err" hidden></p>
+          </div>
+          <!-- Пастка для ботів: людина цього поля не бачить -->
+          <div class="co-hp" aria-hidden="true">
+            <label for="co-website">Сайт</label>
+            <input id="co-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+        </section>
+
+        <!-- 2. Отримання -->
+        <section class="co-block" aria-labelledby="co-h-delivery">
+          <h2 class="co-block__title" id="co-h-delivery"><span class="co-num" aria-hidden="true">2</span>Отримання</h2>
+          <fieldset class="co-options" data-field="delivery">
+            <legend class="visually-hidden">Спосіб отримання</legend>
+            {deliveryCards.map((c) => (
+              <label class="co-option">
+                <input type="radio" name="delivery" value={c.value} checked={c.value === 'nova_poshta'} />
+                <span class="co-option__dot" aria-hidden="true"></span>
+                <span class="co-option__body">
+                  <span class="co-option__title">{c.title}</span>
+                  <span class="co-option__text">{c.text}</span>
+                  <span class="co-option__price">{c.price}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          <div class="co-panel" data-panel="pickup" hidden>
+            <p class="co-place">
+              <Icon name="map-pin" size={20} />
+              <span>
+                <strong>{business.village}, {business.street}</strong>
+                {business.hours.replace(/^з/, "З")}. Менеджер погодить з вами час — попередьте про приїзд.{" "}
+                <a href={map.route} target="_blank" rel="noopener">Маршрут<span class="visually-hidden"> (відкриється в новій вкладці)</span></a>
+              </span>
+            </p>
+          </div>
+
+          <div class="co-panel" data-panel="local" hidden>
+            <div class="co-grid">
+              <div class="co-field" data-field="localCity">
+                <label class="co-label" for="co-local-city">Населений пункт <span aria-hidden="true">*</span></label>
+                <input class="co-input" id="co-local-city" name="localCity" type="text" autocomplete="address-level2" maxlength="120" placeholder="Наприклад, Яворів" />
+                <p class="co-err" id="co-local-city-err" hidden></p>
+              </div>
+              <div class="co-field" data-field="address">
+                <label class="co-label" for="co-address">Вулиця й будинок <span aria-hidden="true">*</span></label>
+                <input class="co-input" id="co-address" name="address" type="text" autocomplete="street-address" maxlength="200" placeholder="вул. Шевченка, 12" />
+                <p class="co-err" id="co-address-err" hidden></p>
+              </div>
+            </div>
+            <p class="co-hint"><Icon name="info" size={14} />Безкоштовно в радіусі {business.delivery.radius} від Мужиловичів. Якщо далі — менеджер запропонує пошту чи інший варіант.</p>
+          </div>
+
+          <div class="co-panel" data-panel="post">
+            <div class="co-grid">
+              <div class="co-field" data-field="lastName">
+                <label class="co-label" for="co-last">Прізвище <span aria-hidden="true">*</span></label>
+                <input class="co-input" id="co-last" name="lastName" type="text" autocomplete="family-name" maxlength="60" placeholder="Як у паспорті — для отримання" />
+                <p class="co-err" id="co-last-err" hidden></p>
+              </div>
+              <div class="co-field co-combo" data-field="city">
+                <label class="co-label" for="co-city">Місто <span aria-hidden="true">*</span></label>
+                <input class="co-input" id="co-city" name="city" type="text" autocomplete="address-level2" maxlength="120" placeholder="Почніть вводити назву" />
+                <ul class="co-list" id="co-city-list" role="listbox" aria-label="Міста" hidden></ul>
+                <p class="co-err" id="co-city-err" hidden></p>
+              </div>
+            </div>
+            <div class="co-field co-combo" data-field="branch">
+              <label class="co-label" for="co-branch"><span data-branch-label>Відділення або поштомат</span> <span aria-hidden="true">*</span></label>
+              <input class="co-input" id="co-branch" name="branch" type="text" autocomplete="off" maxlength="200" placeholder="Почніть вводити номер чи адресу" />
+              <ul class="co-list" id="co-branch-list" role="listbox" aria-label="Відділення" hidden></ul>
+              <p class="co-err" id="co-branch-err" hidden></p>
+            </div>
+            <p class="co-hint"><Icon name="info" size={14} />Вартість доставки — за тарифом перевізника, оплачується при отриманні.</p>
+          </div>
+        </section>
+
+        <!-- 3. Оплата -->
+        <section class="co-block" aria-labelledby="co-h-payment">
+          <h2 class="co-block__title" id="co-h-payment"><span class="co-num" aria-hidden="true">3</span>Оплата</h2>
+          <fieldset class="co-options" data-field="payment">
+            <legend class="visually-hidden">Спосіб оплати</legend>
+            {paymentCards.map((c, i) => (
+              <label class="co-option">
+                <input type="radio" name="payment" value={c.value} checked={i === 0} />
+                <span class="co-option__dot" aria-hidden="true"></span>
+                <span class="co-option__body">
+                  <span class="co-option__title">{c.title}</span>
+                  <span class="co-option__text">{c.text}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </section>
+
+        <!-- 4. Коментар -->
+        <section class="co-block" aria-labelledby="co-h-comment">
+          <h2 class="co-block__title" id="co-h-comment">
+            <span class="co-num" aria-hidden="true">4</span><label for="co-comment">Коментар</label>
+            <span class="co-block__opt">необов’язково</span>
+          </h2>
+          <div class="co-field" data-field="comment">
+            <textarea class="co-input co-textarea" id="co-comment" name="comment" rows="4" maxlength="1000" placeholder="Наприклад: зателефонуйте після 18:00, чи можна замінити розмір, якщо немає…"></textarea>
+            <p class="co-err" id="co-comment-err" hidden></p>
+          </div>
+        </section>
+
+        <p class="co-draft">
+          Ми запам’ятовуємо введене на цьому пристрої, щоб наступного разу не заповнювати знову.{' '}
+          <button type="button" class="co-linkbtn" data-clear-draft>Очистити мої дані</button>
+        </p>
+      </div>
+
+      <aside class="ct-aside" aria-labelledby="co-sum-title">
+        <div class="ct-sum card" data-summary>
+          <h2 id="co-sum-title" class="ct-sum__title">Ваше замовлення</h2>
+          <ul class="co-items" data-items></ul>
+          <a class="co-change" href={routes.cart}>Змінити кошик</a>
+          <dl class="ct-sum__rows co-rows">
+            <div><dt data-units-label>Товари</dt><dd class="ct-strong" data-items-total></dd></div>
+            <div data-pre-row hidden><dt>Передзамовлення</dt><dd class="ct-muted" data-pre-text></dd></div>
+            <div><dt>Доставка</dt><dd class="ct-muted" data-delivery-text>За тарифом перевізника</dd></div>
+          </dl>
+          <p class="ct-sum__total"><span>До оплати</span><strong data-total></strong></p>
+          <p class="co-form-err" data-form-error role="alert"></p>
+          <div class="co-net" data-net-error hidden role="alert">
+            <p>Не вдалося надіслати. Спробуйте ще раз або напишіть нам у Viber — дані форми збережено.</p>
+            <a class="co-net__btn" href={links.viber}>Написати у Viber</a>
+          </div>
+          <button type="submit" class="btn btn--primary ct-sum__btn co-submit" data-submit>
+            <span class="co-submit__icon" aria-hidden="true"><Icon name="check" size={20} /></span>
+            <span class="co-submit__spin" aria-hidden="true"><Icon name="loader-circle" size={20} /></span>
+            <span data-submit-text>Підтвердити замовлення</span>
+          </button>
+          <p class="ct-pay"><Icon name="shield-check" size={18} /><span><strong>Оплата — після підтвердження.</strong> Менеджер зв’яжеться, перевірить наявність і доставку, і лише тоді ви платите.</span></p>
+          <p class="co-consent">
+            Натискаючи кнопку, ви погоджуєтесь з <a href={routes.terms}>умовами</a>{' '}та{' '}
+            <a href={routes.privacy}>обробкою даних</a> для виконання замовлення.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Телефон: липка панель -->
+      <div class="ct-sticky" data-sticky hidden>
+        <p class="ct-sticky__sum"><span>До оплати</span><strong data-total></strong></p>
+        <button type="submit" class="btn btn--primary ct-sticky__btn co-submit" data-submit>
+          <span class="co-submit__icon" aria-hidden="true"><Icon name="check" size={18} /></span>
+          <span class="co-submit__spin" aria-hidden="true"><Icon name="loader-circle" size={18} /></span>
+          <span data-submit-text>Підтвердити</span>
+        </button>
+      </div>
+    </form>
+
+    <template id="tpl-item">
+      <li class="co-item">
+        <span class="co-item__photo">
+          <img data-img alt="" width="44" height="44" loading="lazy" decoding="async" />
+          <span class="ct-line__ph" data-ph><Icon name="package" size={16} /></span>
+        </span>
+        <span class="co-item__text">
+          <span class="co-item__name" data-name></span>
+          <span class="co-item__meta" data-meta></span>
+        </span>
+        <span class="co-item__sum" data-sum></span>
+      </li>
+    </template>
+  </main>
+  <Footer home={false} compact />
+</BaseLayout>
+
+<script>
+  import { initCheckout } from '../scripts/checkout';
+  import { initFavorites } from '../scripts/favorites';
+  import { initForms } from '../scripts/forms';
+  initFavorites();
+  initForms();
+  initCheckout();
+</script>

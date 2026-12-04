@@ -31,7 +31,7 @@ export default function WorkerDashboard({
   stock: LowStockItem[];
   pickupsToday: number;
 }) {
-  const [ready, setReady] = useState<Set<string>>(() => new Set());
+  const [ready, setReady] = useState<Set<string>>(() => new Set(orders.filter((o) => o.ready).map((o) => o.id)));
   const [quantities, setQuantities] = useState<Record<string, number>>(() =>
     Object.fromEntries(stock.map((item) => [item.id, item.qty])),
   );
@@ -182,16 +182,19 @@ function PrepareRow({
 }) {
   const action = useAsyncAction(markOrderReady);
 
+  // Зібране назад не повертаємо — кнопка після позначки неактивна.
   async function toggle() {
-    const next = !isReady;
-    if (await action.run(order.id, next)) onReadyChange(next);
+    if (isReady) return;
+    if (await action.run(order.orderId)) onReadyChange(true);
   }
 
   return (
     <li className={`${styles.prepareRow} ${isReady ? styles.prepareRowDone : ""}`}>
       <div className={styles.prepareText}>
         <p className={styles.prepareTitle}>
-          <strong>{order.number}</strong>
+          <strong>
+            <a href={order.href}>{order.number}</a>
+          </strong>
           <span className={styles.prepareClient}>{order.client}</span>
         </p>
         <p className={styles.prepareItems}>{order.items}</p>
@@ -208,6 +211,7 @@ function PrepareRow({
       <Button
         className={`${styles.readyButton} ${isReady ? styles.readyButtonDone : ""}`}
         aria-pressed={isReady}
+        disabled={isReady}
         onClick={toggle}
         loading={action.pending}
         loadingText={isReady ? "Знімаємо…" : "Позначаємо…"}

@@ -1179,3 +1179,11 @@
 .rowStatus:not(:empty) {
   margin-top: 10px;
 }
+
+.orderNumber a {
+  color: inherit;
+  text-decoration: none;
+}
+.orderNumber a:hover {
+  text-decoration: underline;
+}
