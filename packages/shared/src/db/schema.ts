@@ -14,6 +14,7 @@ import {
   integer,
   jsonb,
   pgEnum,
+  pgSequence,
   pgTable,
   primaryKey,
   text,
@@ -234,3 +235,143 @@ export type Plant = typeof plants.$inferSelect;
 export type PlantSize = typeof plantSizes.$inferSelect;
 export type PlantPhoto = typeof plantPhotos.$inferSelect;
 export type PlantStatus = (typeof plantStatusEnum.enumValues)[number];
+
+/* ───── Замовлення (з кошика сайту й додані вручну в CRM) ───── */
+
+export const orderStatusEnum = pgEnum("order_status", ["new", "confirmed", "packed", "shipped", "done", "cancelled"]);
+export const orderSourceEnum = pgEnum("order_source", ["site", "phone", "manual"]);
+export const contactViaEnum = pgEnum("order_contact_via", ["call", "viber", "telegram", "whatsapp"]);
+export const deliveryMethodEnum = pgEnum("order_delivery_method", ["pickup", "local", "nova_poshta", "ukrposhta"]);
+export const paymentMethodEnum = pgEnum("order_payment_method", ["cod", "iban"]);
+export const orderEventTypeEnum = pgEnum("order_event_type", [
+  "created",
+  "status",
+  "items_changed",
+  "paid",
+  "note",
+  "ttn",
+  "cancelled",
+]);
+
+/** Номери замовлень для людей («№1043») — окрема послідовність, від 1001. */
+export const orderNumberSeq = pgSequence("order_number_seq", { startWith: 1001, minValue: 1001 });
+
+/**
+ * Замовлення. Суми — цілі гривні, як і ціни (`plant_sizes.price`).
+ * Контакти покупців — лише тут (у CRM); на сайт і в збірку вони не потрапляють.
+ */
+export const orders = pgTable(
+  "orders",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    number: integer("number")
+      .notNull()
+      .unique()
+      .default(sql`nextval('order_number_seq')`),
+    status: orderStatusEnum("status").notNull().default("new"),
+    source: orderSourceEnum("source").notNull().default("site"),
+    customerName: text("customer_name").notNull(),
+    /** Прізвище — для отримання на пошті. */
+    customerLastName: text("customer_last_name"),
+    phone: text("phone").notNull(),
+    /** `380XXXXXXXXX` — для пошуку й «Раніше: N замовлень». */
+    phoneNormalized: text("phone_normalized").notNull(),
+    email: text("email"),
+    contactVia: contactViaEnum("contact_via").notNull().default("call"),
+    deliveryMethod: deliveryMethodEnum("delivery_method").notNull(),
+    deliveryCity: text("delivery_city"),
+    /** Ref міста в Новій пошті (якщо вибрали з підказок). */
+    deliveryCityRef: text("delivery_city_ref"),
+    deliveryBranch: text("delivery_branch"),
+    deliveryBranchRef: text("delivery_branch_ref"),
+    deliveryAddress: text("delivery_address"),
+    ttn: text("ttn"),
+    /** Гривні; порожнє — «за тарифом перевізника» (пошта) або безкоштовно (самовивіз, до 10 км). */
+    deliveryPrice: integer("delivery_price"),
+    paymentMethod: paymentMethodEnum("payment_method").notNull().default("cod"),
+    isPaid: boolean("is_paid").notNull().default(false),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    /** Сума товарів з ціною (без передзамовлень без ціни). */
+    itemsTotal: integer("items_total").notNull().default(0),
+    /** До оплати: товари + доставка (якщо задана). */
+    total: integer("total").notNull().default(0),
+    customerComment: text("customer_comment"),
+    cancelReason: text("cancel_reason"),
+    /** Коли вперше відкрили в CRM; порожнє — червона крапка «ще ніхто не відкривав». */
+    viewedAt: timestamp("viewed_at", { withTimezone: true }),
+    /** HMAC-SHA256 від IP (з секретом) — для ліміту замовлень; сам IP не зберігаємо. */
+    ipHash: text("ip_hash"),
+    /** Ключ із форми сайту: повторне надсилання (подвійний клік) не створює другого замовлення. */
+    idempotencyKey: text("idempotency_key").unique(),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    packedAt: timestamp("packed_at", { withTimezone: true }),
+    shippedAt: timestamp("shipped_at", { withTimezone: true }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("orders_status_created_idx").on(t.status, t.createdAt),
+    index("orders_phone_normalized_idx").on(t.phoneNormalized),
+    index("orders_ip_hash_created_idx").on(t.ipHash, t.createdAt),
+    check("orders_totals_nonnegative", sql`${t.itemsTotal} >= 0 AND ${t.total} >= 0`),
+    check("orders_delivery_price_nonnegative", sql`${t.deliveryPrice} IS NULL OR ${t.deliveryPrice} >= 0`),
+  ],
+);
+
+/** Рядки замовлення: назва, розмір і фото — знімок на момент замовлення (товар потім можуть змінити). */
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    orderId: integer("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    plantId: integer("plant_id").references(() => plants.id, { onDelete: "set null" }),
+    sizeId: integer("size_id").references(() => plantSizes.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    sizeLabel: text("size_label").notNull().default(""),
+    photoKey: text("photo_key"),
+    /** Гривні за одиницю; порожнє — передзамовлення без ціни (менеджер впише навесні). */
+    unitPrice: integer("unit_price"),
+    qty: integer("qty").notNull(),
+    isPreorder: boolean("is_preorder").notNull().default(false),
+    /** Скільки списано зі складу (`plant_sizes.stock`) при підтвердженні — стільки ж повертаємо при скасуванні. */
+    stockTaken: integer("stock_taken").notNull().default(0),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [
+    index("order_items_order_idx").on(t.orderId),
+    check("order_items_qty_positive", sql`${t.qty} > 0`),
+    check("order_items_price_nonnegative", sql`${t.unitPrice} IS NULL OR ${t.unitPrice} >= 0`),
+    check("order_items_stock_taken_nonnegative", sql`${t.stockTaken} >= 0`),
+  ],
+);
+
+/** «Нотатки й історія» в картці замовлення. `user_id` порожнє — система або клієнт. */
+export const orderEvents = pgTable(
+  "order_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    orderId: integer("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    type: orderEventTypeEnum("type").notNull(),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("order_events_order_idx").on(t.orderId, t.createdAt)],
+);
+
+export type Order = typeof orders.$inferSelect;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type OrderEvent = typeof orderEvents.$inferSelect;
+export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+export type OrderSource = (typeof orderSourceEnum.enumValues)[number];
+export type ContactVia = (typeof contactViaEnum.enumValues)[number];
+export type DeliveryMethod = (typeof deliveryMethodEnum.enumValues)[number];
+export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
+export type OrderEventType = (typeof orderEventTypeEnum.enumValues)[number];

@@ -11,7 +11,8 @@
     "./media": "./src/media.ts",
     "./slug": "./src/slug.ts",
     "./plant-format": "./src/plant-format.ts",
-    "./categories": "./src/categories.ts"
+    "./categories": "./src/categories.ts",
+    "./order-format": "./src/order-format.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

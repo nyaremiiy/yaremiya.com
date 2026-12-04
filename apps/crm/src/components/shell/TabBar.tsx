@@ -5,16 +5,16 @@ import { usePathname } from "next/navigation";
 import { Ellipsis } from "lucide-react";
 import type { Role } from "@/lib/permissions";
 import Dropdown from "./Dropdown";
-import { isActive, navItems, type NavItem } from "./nav";
+import { isActive, navItems, type NavBadges, type NavItem } from "./nav";
 import styles from "./shell.module.css";
 
 /** Скільки вкладок показуємо, решта — у «Ще». */
 const MAX_TABS = 5;
 
 /** Нижні вкладки на телефоні. */
-export default function TabBar({ role }: { role: Role }) {
+export default function TabBar({ role, badges }: { role: Role; badges?: NavBadges }) {
   const pathname = usePathname();
-  const items = navItems(role);
+  const items = navItems(role, badges);
   const needsMore = items.length > MAX_TABS;
   const tabs = needsMore ? items.slice(0, MAX_TABS - 1) : items;
   const more = needsMore ? items.slice(MAX_TABS - 1) : [];

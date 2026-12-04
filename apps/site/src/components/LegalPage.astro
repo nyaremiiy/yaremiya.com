@@ -1,0 +1,68 @@
+---
+// Каркас текстових сторінок («Умови замовлення й повернення», «Політика конфіденційності»).
+// Тексти — ЧЕРНЕТКИ, власник перевіряє (docs/decisions.md, 2026-12-04).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { routes, SITE_URL } from '../config/site';
+
+interface Props {
+  title: string;
+  metaTitle: string;
+  description: string;
+  path: string;
+  updated: string;
+}
+const { title, metaTitle, description, path, updated } = Astro.props;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: `${SITE_URL}${path}`,
+  inLanguage: 'uk',
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Головна', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: title, item: `${SITE_URL}${path}` },
+    ],
+  },
+};
+---
+
+<BaseLayout title={metaTitle} description={description} canonicalPath={path} jsonLd={jsonLd}>
+  <Header variant="light" />
+  <main id="main" class="legal container">
+    <nav class="ct-crumbs" aria-label="Хлібні крихти">
+      <ol>
+        <li><a href={routes.home}>Головна</a></li>
+        <li><span aria-current="page">{title}</span></li>
+      </ol>
+    </nav>
+    <article class="legal__body">
+      <h1>{title}</h1>
+      <p class="legal__updated">Оновлено: {updated}</p>
+      <slot />
+    </article>
+  </main>
+  <Footer home={false} compact />
+</BaseLayout>
+
+<style>
+  .legal { padding-top: 24px; padding-bottom: 96px; }
+  .legal__body { max-width: 760px; margin-top: 28px; }
+  .legal__body :global(h1) { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+  .legal__updated { margin-top: 8px; font-size: 14px; color: var(--color-ink-muted); }
+  .legal__body :global(h2) { margin-top: 36px; font-size: 22px; line-height: 30px; font-weight: 700; }
+  .legal__body :global(p),
+  .legal__body :global(ul) { margin-top: 12px; font-size: 16px; line-height: 27px; }
+  .legal__body :global(ul) { list-style: disc; padding-left: 22px; }
+  .legal__body :global(li + li) { margin-top: 6px; }
+  .legal__body :global(a) { color: var(--color-brand-strong); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .ct-crumbs ol { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; line-height: 20px; color: var(--color-ink-muted); }
+  .ct-crumbs li { display: inline-flex; align-items: center; gap: 6px; }
+  .ct-crumbs li + li::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); margin-right: 4px; }
+  .ct-crumbs a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .ct-crumbs [aria-current] { font-weight: 600; color: var(--color-ink); }
+</style>

@@ -26,6 +26,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // /media/ — фото рослин, вони публічні (є на сайті).
-  matcher: ["/((?!_next/|favicon.svg|logo/|demo/|media/|robots.txt).*)"],
+  // /media/ — фото рослин, вони публічні (є на сайті). /api/public/ — прийом замовлень із сайту (свій захист).
+  matcher: ["/((?!_next/|favicon.svg|logo/|demo/|media/|api/public/|robots.txt).*)"],
 };

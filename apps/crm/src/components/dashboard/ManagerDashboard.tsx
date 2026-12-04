@@ -257,7 +257,7 @@ async function OrdersTableCard({ showSum }: { showSum: boolean }) {
             {orders.map((o) => (
               <tr key={o.id}>
                 <th scope="row" className={styles.orderNumber}>
-                  {o.number}
+                  <Link href={o.href}>{o.number}</Link>
                 </th>
                 <td>
                   <span className={styles.clientName}>{o.client}</span>
@@ -266,7 +266,7 @@ async function OrdersTableCard({ showSum }: { showSum: boolean }) {
                 <td className={styles.orderPlants}>{o.plants}</td>
                 {showSum && <td className={styles.orderTotal}>{o.total}</td>}
                 <td>
-                  <StatusPill status={o.status} />
+                  <StatusPill status={o.status} pickup={o.pickup} />
                 </td>
               </tr>
             ))}
@@ -423,7 +423,7 @@ async function OrdersMobileCard({ showSum }: { showSum: boolean }) {
           <li key={o.id} className={styles.orderMobile}>
             <div className={styles.orderMobileText}>
               <span className={styles.orderMobileTitle}>
-                <strong>{o.number}</strong> · {o.client}
+                <Link href={o.href}><strong>{o.number}</strong></Link> · {o.client}
               </span>
               <span className={styles.orderMobileMeta}>
                 {o.date}
@@ -435,7 +435,7 @@ async function OrdersMobileCard({ showSum }: { showSum: boolean }) {
                 )}
               </span>
             </div>
-            <StatusPill status={o.status} />
+            <StatusPill status={o.status} pickup={o.pickup} />
           </li>
         ))}
       </ul>

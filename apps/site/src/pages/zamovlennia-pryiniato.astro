@@ -1,0 +1,73 @@
+---
+// /zamovlennia-pryiniato — «Дякуємо! Замовлення №… прийнято». Макети — design/site/cart/success-*.jpg.
+// Номер і підсумок — із sessionStorage (scripts/order-done.ts); без них — короткий текст без номера.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { business, links, routes } from '../config/site';
+import '../styles/cart.css';
+
+const steps = [
+  { icon: 'phone-call', title: 'Менеджер зв’яжеться з вами', text: `протягом 1–2 годин (${business.hours}) — дзвінком або в месенджері, який ви обрали` },
+  { icon: 'clipboard-check', title: 'Підтвердимо наявність і суму', text: 'якщо чогось бракує — запропонуємо заміну або приберемо з замовлення' },
+  { icon: 'package-check', title: 'Ви отримуєте й оплачуєте', text: 'самовивозом, нашою доставкою чи поштою — як обрали' },
+] as const;
+---
+
+<BaseLayout
+  title="Замовлення прийнято | ЯРЕМІЯ"
+  description="Дякуємо за замовлення в ЯРЕМІЇ! Менеджер зв’яжеться з вами, підтвердить наявність і суму. Платити зараз нічого не потрібно."
+  canonicalPath={routes.orderDone}
+  ogImage="/og/shop.jpg"
+  noindex
+>
+  <Header variant="light" current="catalog" />
+  <main id="main" class="ct od container" data-done-page>
+    <span class="od-icon"><Icon name="circle-check" size={40} /></span>
+    <h1 class="od-h1">Дякуємо! Замовлення <span data-with-number hidden><span data-number></span> </span>прийнято</h1>
+    <p class="od-lead">Ми отримали ваше замовлення. Нічого платити зараз не потрібно.</p>
+
+    <section class="od-card card" aria-labelledby="od-next">
+      <h2 id="od-next" class="od-card__title">Що далі</h2>
+      <ol class="od-steps">
+        {steps.map((s) => (
+          <li class="od-step">
+            <span class="od-step__icon"><Icon name={s.icon} size={20} /></span>
+            <span><strong>{s.title}</strong>{s.text}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="od-card card" data-summary hidden aria-labelledby="od-sum">
+      <h2 id="od-sum" class="od-card__title">Ваше замовлення</h2>
+      <dl class="od-rows">
+        <div><dt data-units>Товари</dt><dd class="ct-strong" data-items-total></dd></div>
+        <div data-pre-row hidden><dt>Передзамовлення</dt><dd data-preorders></dd></div>
+        <div><dt>Отримання</dt><dd data-delivery></dd></div>
+        <div><dt>Оплата</dt><dd data-payment></dd></div>
+      </dl>
+      <p class="od-total"><span>До оплати</span><strong data-total></strong></p>
+    </section>
+
+    <div class="od-actions">
+      <a class="btn btn--primary od-btn" href={routes.catalog}><Icon name="store" size={20} /> Повернутися в магазин</a>
+      <a class="btn od-btn od-btn--ghost" href={links.viber}><Icon name="message-circle" size={20} /> Написати менеджеру</a>
+    </div>
+    <p class="od-phone" data-without-number>
+      Є питання щодо замовлення? Телефонуйте:{" "}
+      <a href={`tel:${business.phones.manager.tel}`}>{business.phones.manager.display}</a>
+    </p>
+  </main>
+  <Footer home={false} compact />
+</BaseLayout>
+
+<script>
+  import { initOrderDone } from '../scripts/order-done';
+  import { initFavorites } from '../scripts/favorites';
+  import { initForms } from '../scripts/forms';
+  initFavorites();
+  initForms();
+  initOrderDone();
+</script>

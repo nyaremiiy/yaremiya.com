@@ -85,12 +85,14 @@ export const routes = {
   /** Сторінка товару: без категорії в адресі — переїзд товару в іншу категорію адресу не ламає. */
   plant: (slug: string) => `/tovar/${slug}`,
   favorites: '#',
-  // Сторінка кошика — наступним завданням; поки іконка кошика веде сюди.
-  cart: '#',
+  cart: '/koshyk',
+  checkout: '/oformlennia',
+  orderDone: '/zamovlennia-pryiniato',
   care: '#',
   delivery: '/#order',
-  privacy: '#',
-  terms: '#',
+  // Юридичні сторінки — чернетки, власник перевіряє (docs/decisions.md, 2026-12-04).
+  privacy: '/konfidentsiinist',
+  terms: '/umovy',
 };
 
 /** Секції головної — з інших сторінок посилання ведуть на головну. */
@@ -226,6 +228,11 @@ export const heroBenefits: { icon: string; text: string; short?: string }[] = [
 export const endpoints = {
   lead: import.meta.env.PUBLIC_FORM_ENDPOINT ?? '',
   subscribe: import.meta.env.PUBLIC_SUBSCRIBE_ENDPOINT ?? '',
+  /**
+   * CRM: прийом замовлень (`/api/public/orders`), мітка форми, підказки Нової пошти.
+   * Локально — PUBLIC_CRM_URL=http://localhost:3001 у .env. Нову адресу допишіть і в CSP (connect-src).
+   */
+  crm: (import.meta.env.PUBLIC_CRM_URL || 'https://crm.yaremiya.com').replace(/\/$/, ''),
 };
 
 /*

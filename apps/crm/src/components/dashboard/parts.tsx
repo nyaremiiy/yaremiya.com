@@ -11,8 +11,8 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
+import { ORDER_STATUS_LABELS } from "@yaremiya/shared/order-format";
 import {
-  ORDER_STATUS_LABELS,
   type ActivityKind,
   type MetricKey,
   type MetricTone,
@@ -33,17 +33,18 @@ export function toneClass(tone: MetricTone): string {
 }
 
 const STATUS_TONE: Record<OrderStatus, string> = {
-  new: "blue",
-  confirmed: "green",
-  ready: "amber",
-  issued: "grey",
-  cancelled: "red",
+  new: "red",
+  confirmed: "blue",
+  packed: "amber",
+  shipped: "blue",
+  done: "green",
+  cancelled: "grey",
 };
 
-export function StatusPill({ status }: { status: OrderStatus }) {
+export function StatusPill({ status, pickup = false }: { status: OrderStatus; pickup?: boolean }) {
   return (
     <span className={`${styles.statusPill} ${styles[`tone_${STATUS_TONE[status]}`]}`}>
-      {ORDER_STATUS_LABELS[status]}
+      {pickup && status === "packed" ? "Готове до видачі" : ORDER_STATUS_LABELS[status]}
     </span>
   );
 }

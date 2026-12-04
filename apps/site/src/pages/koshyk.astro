@@ -1,0 +1,154 @@
+---
+// /koshyk — кошик. Специфікація — docs/cart-checkout.md, макети — design/site/cart/cart-*.jpg.
+// Вміст кошика живе в браузері (localStorage), тому рядки малює скрипт із <template> нижче;
+// без JavaScript — пояснення й телефон (noscript). Сторінка не індексується й не в sitemap.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { business, routes } from '../config/site';
+import '../styles/cart.css';
+
+---
+
+<BaseLayout
+  title="Кошик | ЯРЕМІЯ"
+  description="Ваш кошик у ЯРЕМІЇ: рослини й товари для саду. Оплата — після підтвердження менеджером."
+  canonicalPath={routes.cart}
+  ogImage="/og/shop.jpg"
+  noindex
+>
+  <Header variant="light" current="catalog" />
+  <main id="main" class="ct container" data-cart-page data-checkout={routes.checkout}>
+    <nav class="ct-crumbs" aria-label="Хлібні крихти">
+      <ol>
+        <li><a href={routes.home}>Головна</a></li>
+        <li><span aria-current="page">Кошик</span></li>
+      </ol>
+    </nav>
+    <h1 class="ct-h1">Кошик <span class="ct-h1__count" data-positions></span></h1>
+
+    <noscript>
+      <style>.ct-js-only { display: none !important; }</style>
+      <p class="ct-noscript">
+        Щоб оформити замовлення онлайн, увімкніть JavaScript — або подзвоніть нам:{" "}
+        <a href={`tel:${business.phones.manager.tel}`}>{business.phones.manager.display}</a>
+      </p>
+    </noscript>
+
+    <!-- Поки читаємо кошик — скелетон тієї ж форми -->
+    <div class="ct-layout ct-js-only" data-cart-loading aria-hidden="true">
+      <div class="ct-main">
+        <div class="ct-banner ct-skel" style="height: 44px"></div>
+        <div class="ct-line ct-skel"></div>
+        <div class="ct-line ct-skel"></div>
+      </div>
+      <div class="ct-aside"><div class="ct-sum card ct-skel" style="height: 380px"></div></div>
+    </div>
+
+    <!-- Порожній кошик -->
+    <section class="ct-empty card" data-cart-empty hidden aria-labelledby="ct-empty-title">
+      <span class="ct-empty__icon"><Icon name="shopping-bag" size={30} /></span>
+      <h2 id="ct-empty-title" class="ct-empty__title">У кошику поки порожньо</h2>
+      <p class="ct-empty__text">Загляньте в магазин — там рослини з наших теплиць і все, що потрібно для саду.</p>
+      <a class="btn btn--primary ct-empty__btn" href={routes.catalog}><Icon name="store" size={20} /> До магазину</a>
+    </section>
+
+    <div class="ct-layout" data-cart-full hidden>
+      <div class="ct-main">
+        <p class="ct-banner"><Icon name="truck" size={20} />Безкоштовно привеземо в радіусі {business.delivery.radius} від Мужиловичів або заберіть самі</p>
+
+        <div class="ct-notes" role="status" data-cart-notes></div>
+
+        <ul class="ct-lines" data-lines aria-label="Товари в кошику"></ul>
+
+        <section class="ct-pre" data-pre hidden aria-labelledby="ct-pre-title">
+          <div class="ct-pre__head">
+            <span class="ct-pre__icon"><Icon name="calendar-check" size={18} /></span>
+            <div>
+              <h2 id="ct-pre-title" class="ct-pre__title">Передзамовлення на весну</h2>
+              <p class="ct-pre__text">Бронювання безкоштовне — ціну й дату повідомить менеджер, коли розсада буде готова</p>
+            </div>
+          </div>
+          <ul class="ct-lines" data-pre-lines aria-label="Передзамовлення"></ul>
+        </section>
+
+        <a class="ct-back" href={routes.catalog}><Icon name="arrow-left" size={18} /> Продовжити покупки</a>
+
+        <section class="ct-care" data-care hidden aria-labelledby="ct-care-title">
+          <h2 id="ct-care-title" class="ct-care__title">Не забудьте для догляду</h2>
+          <ul class="ct-care__list" data-care-list></ul>
+        </section>
+      </div>
+
+      <aside class="ct-aside" aria-labelledby="ct-sum-title">
+        <div class="ct-sum card" data-summary>
+          <h2 id="ct-sum-title" class="ct-sum__title">Разом</h2>
+          <dl class="ct-sum__rows">
+            <div><dt data-units-label>Товари</dt><dd class="ct-strong" data-items-total></dd></div>
+            <div data-pre-row hidden><dt>Передзамовлення</dt><dd class="ct-muted" data-pre-text></dd></div>
+            <div><dt>Доставка</dt><dd class="ct-muted">За тарифом перевізника</dd></div>
+          </dl>
+          <p class="ct-sum__total"><span>До оплати</span><strong data-total></strong></p>
+          <a class="btn btn--primary ct-sum__btn" href={routes.checkout} data-checkout-btn>Оформити замовлення <Icon name="arrow-right" size={20} /></a>
+          <p class="ct-pay"><Icon name="shield-check" size={18} /><span><strong>Оплата — після підтвердження.</strong> Менеджер зв’яжеться, перевірить наявність і доставку, і лише тоді ви платите.</span></p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Телефон: липка панель, коли підсумок пішов за екран -->
+    <div class="ct-sticky" data-sticky hidden>
+      <p class="ct-sticky__sum"><span>До оплати</span><strong data-total></strong></p>
+      <a class="btn btn--primary ct-sticky__btn" href={routes.checkout} data-checkout-btn>Оформити <Icon name="arrow-right" size={18} /></a>
+    </div>
+
+    <template id="tpl-line">
+      <li class="ct-line card">
+        <a class="ct-line__photo" data-link tabindex="-1" aria-hidden="true">
+          <img data-img alt="" width="96" height="96" loading="lazy" decoding="async" />
+          <span class="ct-line__ph" data-ph><Icon name="package" size={28} /></span>
+        </a>
+        <div class="ct-line__info">
+          <p class="ct-line__cat" data-cat></p>
+          <a class="ct-line__name" data-link data-name></a>
+          <p class="ct-line__meta" data-meta></p>
+          <p class="ct-line__gone" data-gone hidden><Icon name="triangle-alert" size={16} /><span data-gone-text>Цей товар більше недоступний</span></p>
+        </div>
+        <div class="ct-line__qty" data-qty-wrap>
+          <div class="ct-qty" role="group" data-qty-group>
+            <button type="button" class="ct-qty__btn" data-minus aria-label="Менше"><Icon name="minus" size={16} /></button>
+            <output class="ct-qty__val" data-qty aria-live="polite"></output>
+            <button type="button" class="ct-qty__btn" data-plus aria-label="Більше"><Icon name="plus" size={16} /></button>
+          </div>
+          <p class="ct-line__limit" data-limit hidden>Більше немає в наявності</p>
+        </div>
+        <p class="ct-line__sum" data-sum></p>
+        <button type="button" class="ct-line__del" data-remove><Icon name="trash" size={20} /></button>
+      </li>
+    </template>
+
+    <template id="tpl-care">
+      <li class="ct-care__item card">
+        <a class="ct-care__photo" data-link tabindex="-1" aria-hidden="true">
+          <img data-img alt="" width="56" height="56" loading="lazy" decoding="async" />
+          <span class="ct-line__ph" data-ph><Icon name="package" size={20} /></span>
+        </a>
+        <div class="ct-care__text">
+          <a class="ct-care__name" data-link data-name></a>
+          <p class="ct-care__meta" data-meta></p>
+        </div>
+        <button type="button" class="ct-care__add" data-add><Icon name="plus" size={20} /></button>
+      </li>
+    </template>
+  </main>
+  <Footer home={false} compact />
+</BaseLayout>
+
+<script>
+  import { initCartPage } from '../scripts/cart-page';
+  import { initFavorites } from '../scripts/favorites';
+  import { initForms } from '../scripts/forms';
+  initFavorites();
+  initForms();
+  initCartPage();
+</script>

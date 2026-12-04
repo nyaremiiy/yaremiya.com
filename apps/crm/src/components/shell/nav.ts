@@ -10,7 +10,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { navBadges } from "@/lib/demo-data";
+import { navBadges as demoBadges } from "@/lib/demo-data";
 import { allowedSections, sectionTitle, SECTION_PATHS, type Role, type Section } from "@/lib/permissions";
 
 const ICONS: Record<Section, LucideIcon> = {
@@ -34,21 +34,25 @@ export type NavItem = {
   badge?: number;
 };
 
-function badgeFor(section: Section, role: Role): number | undefined {
-  if (section === "orders") return role === "worker" ? navBadges.issue : navBadges.orders;
-  if (section === "leads") return navBadges.leads;
+/** Лічильники меню з бази (`getNavBadges` у layout): нові замовлення; у Працівника — до видачі. */
+export type NavBadges = { orders: number; issue: number };
+
+function badgeFor(section: Section, role: Role, badges?: NavBadges): number | undefined {
+  if (section === "orders") return (role === "worker" ? badges?.issue : badges?.orders) || undefined;
+  // Заявки — поки демо (розділу ще немає).
+  if (section === "leads") return demoBadges.leads;
   return undefined;
 }
 
 /** Пункти меню — лише дозволені ролі, у сталому порядку. */
-export function navItems(role: Role): NavItem[] {
+export function navItems(role: Role, badges?: NavBadges): NavItem[] {
   return allowedSections(role).map((section) => ({
     section,
     href: SECTION_PATHS[section],
     label: sectionTitle(section, role),
     icon: ICONS[section],
     tabIcon: section === "orders" && role === "worker" ? PackageCheck : ICONS[section],
-    badge: badgeFor(section, role),
+    badge: badgeFor(section, role, badges),
   }));
 }
 

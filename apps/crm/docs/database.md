@@ -119,3 +119,28 @@
 - ключ — (`plant_id`, `related_id`); товар не може радити сам себе; видалення товару прибирає й його рекомендації.
 
 Поки для товару немає записів — діють правила `relatedRules` у `apps/site/src/config/site.ts`. Редагування `specs` і рекомендацій у CRM — окремим завданням (див. «Плани на потім» у кореневому `CLAUDE.md`).
+
+## Замовлення (міграція `0003_orders.sql`, 2026-12-04)
+
+Лише додавання — наявні дані не змінюються. Як працюють замовлення — `docs/orders.md`.
+
+**Нові типи (enum):** `order_status` (`new` · `confirmed` · `packed` · `shipped` · `done` · `cancelled`), `order_source` (`site` · `phone` · `manual`), `order_contact_via` (`call` · `viber` · `telegram` · `whatsapp`), `order_delivery_method` (`pickup` · `local` · `nova_poshta` · `ukrposhta`), `order_payment_method` (`cod` · `iban`), `order_event_type` (`created` · `status` · `items_changed` · `paid` · `note` · `ttn` · `cancelled`).
+
+**Послідовність `order_number_seq`** — номери для людей, від **1001**.
+
+**`orders`**:
+- `id`; `number` (унікальний, з послідовності); `status`; `source`;
+- `customer_name`, `customer_last_name` (для пошти), `phone` (як ввели), `phone_normalized` (`380XXXXXXXXX`), `email`, `contact_via`;
+- `delivery_method`, `delivery_city`, `delivery_city_ref`, `delivery_branch`, `delivery_branch_ref` (ref — Нова пошта), `delivery_address`, `ttn`, `delivery_price` (гривні; порожнє — за тарифом / безкоштовно);
+- `payment_method`, `is_paid`, `paid_at`;
+- `items_total`, `total` (цілі гривні, як ціни);
+- `customer_comment`, `cancel_reason`, `viewed_at` (червона крапка в списку);
+- `ip_hash` (HMAC від IP — для ліміту, сам IP не зберігаємо), `idempotency_key` (унікальний — подвійне надсилання), `created_by` (хто створив вручну);
+- `created_at`, `confirmed_at`, `packed_at`, `shipped_at`, `done_at`, `cancelled_at`, `updated_at`.
+- Індекси: (`status`, `created_at`), `phone_normalized`, (`ip_hash`, `created_at`), `number`. Перевірки: суми й доставка ≥ 0.
+
+**`order_items`**: `order_id` (видалення замовлення прибирає рядки), `plant_id` і `size_id` (при видаленні товару — порожні), **знімок на момент замовлення** — `name`, `size_label`, `photo_key`; `unit_price` (порожнє — передзамовлення без ціни), `qty` > 0, `is_preorder`, `stock_taken` (скільки списано зі складу — стільки повертаємо при скасуванні), `sort`.
+
+**`order_events`** — «Нотатки й історія»: `order_id`, `user_id` (порожнє — система або клієнт), `type`, `text`, `created_at`.
+
+Демо-замовлення (`pnpm db:seed`) — лише вигадані люди з номерами `+380 00 000 00 0X`.
