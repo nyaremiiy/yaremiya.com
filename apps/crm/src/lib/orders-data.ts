@@ -387,13 +387,16 @@ function kyivStarts(now = new Date()) {
 export async function getOrderMetrics() {
   const db = getDb();
   const { today, week } = kyivStarts();
+  // У сирих sql`` дата йде в базу як є — драйвер не вміє Date, тому передаємо рядок ISO.
+  const todayIso = sql`${today.toISOString()}::timestamptz`;
+  const weekIso = sql`${week.toISOString()}::timestamptz`;
   const counts = await getOrderCounts();
   const [r] = await db
     .select({
-      newToday: sql<number>`count(*) FILTER (WHERE ${orders.createdAt} >= ${today})::int`,
-      sumToday: sql<number>`coalesce(sum(${orders.total}) FILTER (WHERE ${orders.createdAt} >= ${today}), 0)::int`,
-      sumWeek: sql<number>`coalesce(sum(${orders.total}) FILTER (WHERE ${orders.createdAt} >= ${week}), 0)::int`,
-      countWeek: sql<number>`count(*) FILTER (WHERE ${orders.createdAt} >= ${week})::int`,
+      newToday: sql<number>`count(*) FILTER (WHERE ${orders.createdAt} >= ${todayIso})::int`,
+      sumToday: sql<number>`coalesce(sum(${orders.total}) FILTER (WHERE ${orders.createdAt} >= ${todayIso}), 0)::int`,
+      sumWeek: sql<number>`coalesce(sum(${orders.total}) FILTER (WHERE ${orders.createdAt} >= ${weekIso}), 0)::int`,
+      countWeek: sql<number>`count(*) FILTER (WHERE ${orders.createdAt} >= ${weekIso})::int`,
     })
     .from(orders)
     .where(and(ne(orders.status, "cancelled"), gte(orders.createdAt, week < today ? week : today)));
