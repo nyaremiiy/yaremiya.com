@@ -73,7 +73,13 @@ export function Reveal({
     if (ms <= 0) return;
     setHold(true);
     const timer = setTimeout(() => setHold(false), ms);
-    return () => clearTimeout(timer);
+    // Прибираючи таймер, знімаємо й утримання: інакше при повторному запуску ефекту
+    // (React StrictMode у розробці, повторне монтування) takeHoldTime вже повертає 0,
+    // таймера немає — і скелетон лишався назавжди замість вмісту.
+    return () => {
+      clearTimeout(timer);
+      setHold(false);
+    };
   }, [id]);
 
   return (
