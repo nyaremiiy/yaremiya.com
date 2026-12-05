@@ -3,7 +3,6 @@
 // Усі товари — у HTML із сервера; товари не з цієї області приховані атрибутом hidden.
 // Фільтри, сортування, «Показати ще» й миттєве перемикання категорій — scripts/shop.ts.
 import Icon, { type IconName } from '../Icon.astro';
-import Decor from '../Decor.astro';
 import PlantCard from '../PlantCard.astro';
 import SkeletonCard from '../SkeletonCard.astro';
 import FilterPanel from './FilterPanel.astro';
@@ -54,17 +53,8 @@ const catNames = Object.fromEntries(
   [...shopGroups.flatMap((g) => g.categories), ...otherCategories].map((c) => [c.slug, c.name]),
 );
 
-const benefits: { icon: IconName; text: string }[] = [
-  { icon: 'sprout', text: 'Рослини вирощуємо самі' },
-  { icon: 'truck', text: `Безкоштовно до ${business.delivery.radius}` },
-  { icon: 'package', text: business.delivery.carriers.join(' й ') },
-  { icon: 'message-circle', text: 'Підкажемо з вибором' },
-];
-
-const tileGroups = [
-  ...shopGroups.map((g) => ({ label: g.label, cats: g.categories })),
-  ...(otherCategories.length ? [{ label: 'Інше', cats: otherCategories }] : []),
-];
+// Групи чипів: між ними — вертикальна риска, без підписів груп.
+const chipGroups = [...shopGroups.map((g) => g.categories), ...(otherCategories.length ? [otherCategories] : [])];
 const sortOptions = [
   { value: 'pop', label: 'Спершу популярні' },
   { value: 'new', label: 'Спершу нові' },
@@ -89,8 +79,7 @@ const sortOptions = [
     set:html={JSON.stringify({ scopes: scopeData, groups: groupsData, plantCats, catNames }).replace(/</g, '\\u003c')}
   />
 
-  <section class="shop-top has-decor" aria-labelledby="shop-h1">
-    <Decor src="/decor/rings-light.svg" height={420} opacity={0.6} top={-150} right={-90} phone={{ top: -70, right: -90 }} />
+  <section class="shop-top" aria-labelledby="shop-h1">
     <div class="container">
       <nav class="crumbs" aria-label="Хлібні крихти">
         <ol data-crumbs>
@@ -105,58 +94,19 @@ const sortOptions = [
           ))}
         </ol>
       </nav>
-      <p class="shop-top__eyebrow"><Icon name="store" size={16} /> Магазин сімейного господарства</p>
-      <h1 id="shop-h1" class="shop-top__h1" data-shop-h1>{scope.h1}</h1>
-      <p class="shop-top__intro" data-shop-intro>{scope.intro}</p>
-      <ul class="shop-benefits" aria-label="Чому з нами зручно">
-        {benefits.map((b) => <li><Icon name={b.icon} size={18} /> {b.text}</li>)}
-      </ul>
 
-      <div class="search search--phone" role="search">
-        <label class="visually-hidden" for="q-phone">Пошук товарів</label>
-        <Icon name="search" size={20} />
-        <input id="q-phone" type="search" placeholder="Пошук товарів" autocomplete="off" enterkeyhint="search" data-search />
-      </div>
-
-      <nav class="tiles" aria-label="Категорії магазину">
-        <div class="tiles__scroll" data-tiles>
-          <a class="tile tile--all" href={routes.catalog} data-tile="all" aria-current={scope.slug === 'all' ? 'page' : undefined}>
-            <span class="tile__dot"><Icon name="layout-grid" size={26} /></span>
-            <span class="tile__label"><span class="tile__full">Усі товари</span><span class="tile__short">Усі</span></span>
-          </a>
-          {tileGroups.map((g) => (
-            <div class="tiles__group">
-              <p class="tiles__label" aria-hidden="true">{g.label}</p>
-              <div class="tiles__row">
-                {g.cats.map((c) => (
-                  <a class="tile" href={routes.catalogCategory(c.slug)} data-tile={c.slug} aria-current={scope.slug === c.slug ? 'page' : undefined}>
-                    <span class="tile__dot"><Icon name={c.icon as IconName} size={26} /></span>
-                    <span class="tile__label"><span class="tile__full">{c.name}</span><span class="tile__short">{c.short}</span></span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
+      <!-- Один рядок: H1 + лічильник ліворуч, пошук і сортування праворуч (з 2026-12-05) -->
+      <div class="shop-head">
+        <div class="shop-head__title">
+          <h1 id="shop-h1" class="shop-head__h1" data-shop-h1>{scope.h1}</h1>
+          <span class="shop-head__count" data-found>{scope.count} {goodsWord(scope.count)}</span>
         </div>
-      </nav>
-    </div>
-  </section>
-
-  <div class="container shop-body">
-    <FilterPanel scope={scope} />
-
-    <div class="shop-main">
-      <div class="toolbar" data-toolbar>
         <div class="search search--desk" role="search">
           <label class="visually-hidden" for="q-desk">Пошук товарів</label>
           <Icon name="search" size={20} />
           <input id="q-desk" type="search" placeholder="Пошук: лаванда, добриво, секатор…" autocomplete="off" enterkeyhint="search" data-search />
         </div>
-        <button class="toolbar__filters" type="button" aria-haspopup="dialog" data-sheet-open>
-          <Icon name="sliders-horizontal" size={20} />
-          Фільтри<span data-filter-count></span>
-        </button>
-        <div class="sort">
+        <div class="sort sort--head">
           <label class="visually-hidden" for="sort">Сортування</label>
           <Icon name="arrow-up-down" size={18} />
           <select id="sort" data-sort>
@@ -166,9 +116,69 @@ const sortOptions = [
         </div>
       </div>
 
-      <div class="found">
-        <p class="found__text">Знайдено: <b data-found>{scope.count} {goodsWord(scope.count)}</b></p>
-        <ul class="found__chips" aria-label="Увімкнені фільтри" data-chips></ul>
+      <div class="search search--phone" role="search">
+        <label class="visually-hidden" for="q-phone">Пошук товарів</label>
+        <Icon name="search" size={20} />
+        <input id="q-phone" type="search" placeholder="Пошук товарів" autocomplete="off" enterkeyhint="search" data-search />
+      </div>
+
+      <!-- Чипи категорій — звичайні посилання (працюють і без JavaScript) -->
+      <nav class="cats" aria-label="Категорії магазину">
+        <ul class="cats__scroll" data-tiles>
+          <li>
+            <a class="cat" href={routes.catalog} data-tile="all" aria-current={scope.slug === 'all' ? 'page' : undefined}>
+              <Icon name="layout-grid" size={16} />Усі
+            </a>
+          </li>
+          {chipGroups.map((cats) => (
+            <>
+              <li class="cats__sep" aria-hidden="true"></li>
+              {cats.map((c) => (
+                <li>
+                  <a class="cat" href={routes.catalogCategory(c.slug)} data-tile={c.slug} aria-current={scope.slug === c.slug ? 'page' : undefined}>
+                    <Icon name={c.icon as IconName} size={16} />{c.short}
+                  </a>
+                </li>
+              ))}
+            </>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <div class="container shop-body">
+    <FilterPanel scope={scope} />
+
+    <div class="shop-main">
+      <div class="toolbar" data-toolbar>
+        <button class="toolbar__filters" type="button" aria-haspopup="dialog" data-sheet-open>
+          <Icon name="sliders-horizontal" size={20} />
+          Фільтри<span data-filter-count></span>
+        </button>
+        <div class="sort sort--bar">
+          <label class="visually-hidden" for="sort-bar">Сортування</label>
+          <Icon name="arrow-up-down" size={18} />
+          <select id="sort-bar" data-sort>
+            {sortOptions.map((o) => <option value={o.value}>{o.label}</option>)}
+          </select>
+          <Icon name="chevron-down" size={18} />
+        </div>
+      </div>
+
+      <!-- Увімкнені фільтри + «Скинути» — лише коли фільтри є. Чип категорії — одразу в HTML (без стрибка),
+           решту малює скрипт (renderChips) -->
+      <div class="active-filters" data-chips-row hidden={scope.kind === 'all'}>
+        <ul class="active-filters__list" aria-label="Увімкнені фільтри" data-chips>
+          {scope.kind !== 'all' && (
+            <li>
+              <a href={routes.catalog} aria-label={`Прибрати фільтр: ${scope.h1}`}>
+                <span>{scope.h1}</span><Icon name="x" size={14} />
+              </a>
+            </li>
+          )}
+        </ul>
+        <button class="active-filters__reset" type="button" data-reset hidden>Скинути</button>
       </div>
       <p class="visually-hidden" aria-live="polite" data-live></p>
 
@@ -217,6 +227,8 @@ const sortOptions = [
 
   <section class="container seo" aria-labelledby="seo-title">
     <h2 id="seo-title" class="seo__title" data-seo-title>{scope.kind === 'all' ? SEO_TITLE_ALL : scope.seoTitle}</h2>
+    <!-- Вступ області (раніше — під H1 угорі; з 2026-12-05 — тут, щоб товари було видно одразу) -->
+    <p class="seo__lead" data-shop-intro hidden={!scope.intro}>{scope.intro}</p>
     <p class="seo__lead" data-seo-text hidden={!scope.seoText}>{scope.seoText}</p>
     <div class="seo__cols">
       <div>
@@ -245,12 +257,8 @@ const sortOptions = [
 </main>
 
 <style>
-  /* ───── Верх сторінки ───── */
-  .shop-top { padding: 28px 0 32px; }
-  /* Низькі екрани комп'ютера (ноутбук 13″): менший відступ над крихтами */
-  @media (max-height: 820px) and (min-width: 1024px) {
-    .shop-top { padding-top: 18px; }
-  }
+  /* ───── Верх сторінки (компактний, з 2026-12-05) ───── */
+  .shop-top { padding: 18px 0 22px; }
   /* :global — пункти крихт перебудовує скрипт при перемиканні категорії */
   .crumbs ol { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; line-height: 20px; color: var(--color-ink-muted); }
   .crumbs :global(li) { display: inline-flex; align-items: center; gap: 6px; }
@@ -266,44 +274,25 @@ const sortOptions = [
   .crumbs :global(a:hover) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
   .crumbs :global([aria-current]) { font-weight: 600; color: var(--color-ink); }
 
-  .shop-top__eyebrow {
+  .shop-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 28px;
-    font-size: 13px;
-    line-height: 18px;
-    font-weight: 600;
-    color: var(--color-brand-strong);
-  }
-  .shop-top__h1 {
-    margin-top: 10px;
-    font-size: 48px;
-    line-height: 1.12;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-  }
-  .shop-top__intro {
+    gap: 12px 16px;
     margin-top: 14px;
-    max-width: 760px;
-    font-size: 17px;
-    line-height: 28px;
-    color: var(--color-ink-muted);
   }
-  .shop-benefits {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 0;
-    margin-top: 22px;
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 500;
+  .shop-head__title { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+  .shop-head__h1 {
+    min-width: 0;
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .shop-benefits li { display: inline-flex; align-items: center; gap: 8px; padding-right: 18px; }
-  .shop-benefits li + li { padding-left: 18px; border-left: 1px solid var(--color-border); }
-  .shop-benefits :global(svg) { color: var(--color-brand-strong); flex: none; }
+  .shop-head__count { flex: none; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--color-ink-muted); white-space: nowrap; }
+  .search--desk { flex: 0 1 440px; min-width: 260px; }
 
   /* Пошук */
   .search { position: relative; }
@@ -317,7 +306,7 @@ const sortOptions = [
   }
   .search input {
     width: 100%;
-    height: 50px;
+    height: 46px;
     padding: 0 20px 0 48px;
     border: 0;
     border-radius: 999px;
@@ -331,55 +320,31 @@ const sortOptions = [
   .search input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
   .search--phone { display: none; }
 
-  /* ───── Плитки категорій ───── */
-  .tiles {
-    margin-top: 28px;
-    border-radius: 24px;
-    border: 1px solid var(--color-line);
-    background: rgba(255, 255, 255, 0.6);
-    padding: 24px 28px;
-  }
-  .tiles__scroll { display: flex; align-items: stretch; gap: 24px; }
-  .tiles__group { flex: none; display: flex; flex-direction: column; gap: 12px; }
-  .tiles__group { padding-left: 24px; border-left: 1px solid var(--color-line); }
-  .tiles__label {
-    font-size: 11px;
-    line-height: 14px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #5f6b5c;
-  }
-  .tiles__row { display: flex; gap: 8px; }
-  .tile {
-    flex: none;
-    display: flex;
-    flex-direction: column;
+  /* ───── Чипи категорій ───── */
+  .cats { margin-top: 16px; }
+  .cats__scroll { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .cats__scroll > li { flex: none; display: flex; }
+  .cats__sep { width: 1px; height: 24px; margin: 0 3px; background: var(--color-border); }
+  .cat {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    width: 88px;
-    text-align: center;
-    font-size: 13px;
-    line-height: 17px;
-    color: var(--color-ink-muted);
-  }
-  .tile--all { align-self: center; width: 96px; }
-  .tile__dot {
-    display: grid;
-    place-items: center;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px 0 9px;
+    border-radius: 999px;
     background: #fff;
     box-shadow: inset 0 0 0 1px var(--color-line);
-    color: var(--color-brand-strong);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--color-ink);
+    white-space: nowrap;
     transition: box-shadow .2s, background-color .2s, color .2s;
   }
-  .tile:hover .tile__dot { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); }
-  .tile[aria-current='page'] { color: var(--color-ink); font-weight: 700; }
-  .tile[aria-current='page'] .tile__dot { background: var(--color-forest); color: var(--color-surface-100); box-shadow: none; }
-  .tile__short { display: none; }
-  .tile__label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cat > :global(svg) { flex: none; color: var(--color-brand-strong); }
+  .cat:hover { box-shadow: inset 0 0 0 1.5px var(--color-brand-strong); }
+  .cat[aria-current='page'] { background: var(--color-forest); color: var(--color-surface-100); box-shadow: none; }
+  .cat[aria-current='page'] > :global(svg) { color: var(--color-leaf); }
 
   /* ───── Колонки: фільтри + товари ───── */
   .shop-body {
@@ -398,9 +363,7 @@ const sortOptions = [
     padding-right: 4px;
   }
 
-  .toolbar { display: flex; gap: 12px; align-items: center; }
-  .search--desk { flex: 1; }
-  .toolbar__filters { display: none; }
+  .toolbar { display: none; gap: 12px; align-items: center; }
   .sort { position: relative; flex: none; }
   .sort > :global(svg) {
     position: absolute;
@@ -414,7 +377,7 @@ const sortOptions = [
   .sort select {
     appearance: none;
     -webkit-appearance: none;
-    height: 50px;
+    height: 46px;
     padding: 0 40px 0 44px;
     border: 0;
     border-radius: 999px;
@@ -427,30 +390,33 @@ const sortOptions = [
   }
   .sort select:hover { box-shadow: inset 0 0 0 1px var(--color-border); }
 
-  .found {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    min-height: 32px;
-    margin: 20px 0 18px;
-  }
-  .found__text { font-size: 14px; color: var(--color-ink-muted); }
-  .found__text b { color: var(--color-ink); }
-  .found__chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .found__chips :global(button) {
+  .active-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 18px; }
+  .active-filters[hidden] { display: none; }
+  .active-filters__list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .active-filters__list :global(button),
+  .active-filters__list :global(a) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 30px;
+    height: 32px;
     padding: 0 10px 0 12px;
     border-radius: 999px;
     background: var(--color-forest);
     color: var(--color-ink-on-forest);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
   }
-  .found__chips :global(button:hover) { background: #2c3f30; }
+  .active-filters__list :global(button:hover),
+  .active-filters__list :global(a:hover) { background: #2c3f30; }
+  .active-filters__reset {
+    min-height: 32px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-brand-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .active-filters__reset[hidden] { display: none; }
 
   .shop__grid {
     display: grid;
@@ -513,78 +479,69 @@ const sortOptions = [
   .seo__cols h3 { font-size: 16px; line-height: 22px; font-weight: 700; margin-bottom: 8px; }
   .seo__cols p { font-size: 14px; line-height: 24px; color: var(--color-ink-muted); }
 
-  /* ───── Планшет і телефон: фільтри — у нижньому листі ───── */
-  /* Компактніші плитки — до 1280 px (з 2026-12-03; було до 1180): на ноутбуці 1210 px «Інструменти» вилазили за рамку */
-  @media (max-width: 1280px) {
-    .tiles { padding: 20px; }
-    .tiles__scroll { gap: 16px; }
-    .tiles__group { padding-left: 16px; }
-    .tile { width: 80px; }
+  /* Чипи не вміщаються в рядок — одна стрічка з прокруткою (без смуги), праворуч — згасання */
+  @media (max-width: 1439px) {
+    .cats { margin-right: calc(var(--gutter) * -1); }
+    .cats__scroll {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px calc(var(--gutter) + 48px) 2px 2px;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+    }
+    .cats__scroll::-webkit-scrollbar { display: none; }
   }
+
+  /* ───── Планшет і телефон: фільтри — у нижньому листі ───── */
   @media (max-width: 1023px) {
     .shop-body { grid-template-columns: minmax(0, 1fr); }
     .shop-body > :global(.fpanel) { display: none; }
+    .sort--head { display: none; }
+    /* Липка панель: «Фільтри · N» + сортування */
+    .toolbar {
+      display: flex;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      margin: 0 calc(var(--gutter) * -1) 16px;
+      padding: 10px var(--gutter);
+      background: var(--color-surface-100);
+      border-bottom: 1px solid var(--color-line);
+    }
     .toolbar__filters {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      height: 50px;
-      padding: 0 20px;
+      height: 46px;
+      padding: 0 18px;
       border-radius: 999px;
       background: var(--color-forest);
       color: var(--color-ink-on-forest);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       white-space: nowrap;
     }
-    /* Плитки — один рядок з прокруткою */
-    .tiles { padding: 16px 0 16px 16px; }
-    .tiles__scroll {
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-right: 16px;
-      align-items: flex-end;
-    }
-    .tiles__scroll::-webkit-scrollbar { display: none; }
   }
   @media (max-width: 767px) {
     .shop-top { padding: 16px 0 12px; }
-    .shop-top__eyebrow { display: none; }
-    .shop-top__h1 { margin-top: 14px; font-size: 28px; line-height: 34px; }
-    .shop-top__intro { margin-top: 10px; font-size: 15px; line-height: 23px; }
-    .shop-benefits { display: none; }
-    .search--phone { display: block; margin-top: 16px; }
+    .shop-head { margin-top: 12px; }
+    .shop-head__title { flex-wrap: wrap; row-gap: 2px; }
+    .shop-head__h1 { font-size: 26px; line-height: 32px; white-space: normal; text-wrap: balance; }
+    .search--phone { display: block; margin-top: 14px; }
     .search--phone input { font-size: 16px; } /* 16 px — щоб iOS не збільшував сторінку */
     .search--desk { display: none; }
+    .cats { margin-top: 14px; margin-left: calc(var(--gutter) * -1); }
+    .cats__scroll { padding-left: var(--gutter); }
+    .cat { height: 38px; }
 
-    .tiles { margin: 16px calc(var(--gutter) * -1) 0; padding: 0; border: 0; border-radius: 0; background: none; }
-    .tiles__scroll { gap: 4px; padding: 2px var(--gutter); }
-    .tiles__group { padding-left: 0; border: 0; }
-    .tiles__label { display: none; }
-    .tiles__row { gap: 4px; }
-    .tile, .tile--all { width: 72px; align-self: auto; font-size: 12px; line-height: 15px; }
-    .tile__dot { width: 48px; height: 48px; }
-    .tile__dot :global(svg) { width: 22px; height: 22px; }
-    .tile__full { display: none; }
-    .tile__short { display: inline; }
-
-    /* Липка панель: «Фільтри · N» + сортування */
-    .toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      margin: 0 calc(var(--gutter) * -1);
-      padding: 10px var(--gutter);
-      background: var(--color-surface-100);
-      border-bottom: 1px solid var(--color-line);
-    }
-    .toolbar__filters { height: 46px; padding: 0 16px; font-size: 14px; }
-    .sort { flex: 1; min-width: 0; }
-    .sort select { width: 100%; height: 46px; padding: 0 32px 0 40px; font-size: 14px; text-overflow: ellipsis; }
-    .sort > :global(svg:first-of-type) { left: 14px; }
-    .sort > :global(svg:last-of-type) { right: 12px; }
-    .found { margin: 14px 0 12px; }
+    .toolbar { margin-bottom: 12px; }
+    .sort--bar { flex: 1; min-width: 0; }
+    .sort--bar select { width: 100%; padding: 0 32px 0 40px; text-overflow: ellipsis; }
+    .sort--bar > :global(svg:first-of-type) { left: 14px; }
+    .sort--bar > :global(svg:last-of-type) { right: 12px; }
+    .active-filters { margin-bottom: 12px; }
 
     .shop-body { padding-bottom: 48px; }
     .shop-help { padding-bottom: 40px; }

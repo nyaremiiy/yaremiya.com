@@ -117,7 +117,7 @@ function makeScope(slug: string, kind: Scope['kind'], h1: string, cats: string[]
 }
 
 export const scopes: Scope[] = [
-  makeScope('all', 'all', 'Рослини й усе для саду', [], 'Магазин'),
+  makeScope('all', 'all', 'Магазин', [], 'Магазин'),
   ...shopGroups.map((g) => makeScope(g.slug, 'group', g.h1, g.categories.map((c) => c.slug), g.label)),
   ...allCategories.map((c) => makeScope(c.slug, 'category', c.name, [c.slug], c.name)),
 ];

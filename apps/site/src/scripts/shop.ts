@@ -183,11 +183,13 @@ export function initShop() {
   const foundEls = $$('[data-found]');
   const sheetFound = $$('[data-sheet-found]');
   const chipsEl = $('[data-chips]');
+  const chipsRow = $('[data-chips-row]');
   const moreEl = $('[data-more]');
   const emptyEl = $('[data-empty]');
   const soonEl = $('[data-soon]');
   const searchEls = $$<HTMLInputElement>('[data-search]');
-  const sortEl = $<HTMLSelectElement>('[data-sort]');
+  // Сортування — два поля: у рядку заголовка (комп'ютер) і в липкій панелі (планшет, телефон).
+  const sortEls = $$<HTMLSelectElement>('[data-sort]');
   const priceEls = $$<HTMLInputElement>('[data-price-range]');
   const filterCount = $('[data-filter-count]');
 
@@ -228,7 +230,7 @@ export function initShop() {
     searchEls.forEach((i) => {
       if (i !== document.activeElement && i.value !== state.q) i.value = state.q;
     });
-    if (sortEl) sortEl.value = state.sort;
+    sortEls.forEach((el) => (el.value = state.sort));
     $$('[data-cond-block]').forEach((b) => (b.hidden = !condVisible()));
   };
 
@@ -250,6 +252,8 @@ export function initShop() {
 
   const renderChips = (list: ReturnType<typeof activeFilters>) => {
     if (!chipsEl) return;
+    // Рядок «увімкнені фільтри + Скинути» — лише коли є що показати.
+    if (chipsRow) chipsRow.hidden = list.length === 0;
     chipsEl.replaceChildren(
       ...list.map((f) => {
         const li = document.createElement('li');
@@ -276,7 +280,11 @@ export function initShop() {
     const changed = slug !== currentScope;
     currentScope = slug;
     $('[data-shop-h1]')!.textContent = s.h1;
-    $('[data-shop-intro]')!.textContent = s.intro;
+    const intro = $('[data-shop-intro]');
+    if (intro) {
+      intro.textContent = s.intro;
+      intro.hidden = !s.intro;
+    }
     document.title = s.title;
     $('meta[name="description"]')?.setAttribute('content', s.description);
     $('link[rel="canonical"]')?.setAttribute('href', new URL(s.path, 'https://yaremiya.com').href);
@@ -391,7 +399,7 @@ export function initShop() {
     const n = filters.length;
     if (filterCount) filterCount.textContent = n ? ` · ${n}` : '';
     $$('[data-reset]').forEach((b) => {
-      if (b.closest('[data-fpanel]')) b.hidden = n === 0;
+      if (b.closest('[data-fpanel]') || b.closest('[data-chips-row]')) b.hidden = n === 0;
     });
     syncControls();
     renderScope(scope);
